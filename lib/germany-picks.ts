@@ -8,11 +8,24 @@ export type Category =
   | "museums"
   | "squares"
   | "churches"
+  | "music"
   | "restaurants"
   | "bars"
   | "hotels";
 
-export type Pick = { id: string; name: string; blurb: string };
+export type Pick = {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Good for an 11-year-old. */
+  kid: boolean;
+  /** Indoors, so fine on a rainy day. */
+  indoor: boolean;
+  /** Involves a tower climb or a lot of stairs. */
+  climb: boolean;
+  /** Official website, for venues with a calendar. */
+  url?: string;
+};
 
 export type CityOptions = {
   city: string;
@@ -23,12 +36,23 @@ export const CATEGORIES: { key: Category; label: string; icon: string }[] = [
   { key: "museums", label: "Museums", icon: "🏛️" },
   { key: "squares", label: "Town squares", icon: "⛲" },
   { key: "churches", label: "Churches", icon: "⛪" },
+  { key: "music", label: "Opera and concerts", icon: "🎻" },
   { key: "restaurants", label: "Restaurants", icon: "🍽️" },
   { key: "bars", label: "Bars and breweries", icon: "🍺" },
   { key: "hotels", label: "5★ hotels", icon: "🏨" },
 ];
 
-type Raw = [name: string, blurb: string][];
+type Raw = [name: string, blurb: string, url?: string][];
+
+// Picks that suit an 11-year-old especially well (matched by name).
+const KID = [
+  "Technology", "Deutsches Museum", "BMW", "Mercedes", "Porsche", "Miniatur", "Chocolate",
+  "Toy Museum", "Railway", "Transport", "Senckenberg", "Aquazoo", "Glockenspiel", "Main Tower",
+  "Rheinturm", "Imperial Castle", "Heidelberg Castle", "English Garden", "Gärtnerplatz",
+  "Elbphilharmonie Plaza", "Maritime", "Rock-Cut", "Fischmarkt", "Curry 36",
+];
+// Picks with tower climbs or many stairs (matched by name or blurb).
+const CLIMB = ["Climb", "steps", "tower climb", "St. Peter's Church", "Philosophers' Walk"];
 
 function slug(s: string) {
   return s
@@ -39,6 +63,8 @@ function slug(s: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+const OUTDOOR: Category[] = ["squares"];
+
 function city(
   name: string,
   defaultDays: number,
@@ -46,11 +72,18 @@ function city(
 ): CityOptions {
   const out = { city: name, defaultDays } as CityOptions;
   for (const { key } of CATEGORIES) {
-    out[key] = raw[key].map(([n, blurb]) => ({
-      id: `${slug(name)}-${key}-${slug(n)}`,
-      name: n,
-      blurb,
-    }));
+    out[key] = raw[key].map(([n, blurb, url]) => {
+      const text = `${n} ${blurb}`;
+      return {
+        id: `${slug(name)}-${key}-${slug(n)}`,
+        name: n,
+        blurb,
+        url,
+        kid: KID.some((k) => text.includes(k)),
+        indoor: !OUTDOOR.includes(key) && !/garden|beer garden|walk|promenade/i.test(text),
+        climb: CLIMB.some((c) => text.includes(c)),
+      };
+    });
   }
   return out;
 }
@@ -73,6 +106,11 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["Berlin Cathedral", "Domed cathedral on Museum Island. Climb to the dome walkway."],
       ["Kaiser Wilhelm Memorial Church", "War-damaged tower kept as a memorial, with a blue-glass new church."],
       ["St. Mary's Church", "Berlin's oldest parish church still in use, by the TV tower."],
+    ],
+    music: [
+      ["Berlin Philharmonic", "One of the world's great orchestras, in the Philharmonie.", "https://www.berliner-philharmoniker.de/en/concerts/calendar/"],
+      ["Staatsoper Unter den Linden", "Opera and ballet on Berlin's grand boulevard.", "https://www.staatsoper-berlin.de/en/"],
+      ["Komische Oper Berlin", "Lively, modern opera and operetta.", "https://www.komische-oper-berlin.de/en/"],
     ],
     restaurants: [
       ["Zur letzten Instanz", "One of Berlin's oldest restaurants, serving Berlin classics."],
@@ -110,6 +148,11 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["Asamkirche", "Tiny, dazzling baroque church."],
       ["Theatine Church", "Bright yellow baroque church on Odeonsplatz."],
     ],
+    music: [
+      ["Bavarian State Opera", "World-class opera and ballet, 5 minutes from Marienplatz.", "https://www.staatsoper.de/en/"],
+      ["Gärtnerplatztheater", "Operetta and musicals, shorter and easy for a kid.", "https://www.gaertnerplatztheater.de/en/"],
+      ["Munich Philharmonic", "Symphony concerts at the Isarphilharmonie.", "https://www.mphil.de/en/"],
+    ],
     restaurants: [
       ["Weisses Bräuhaus im Tal", "Weißwurst, roast pork with dumplings, Kaiserschmarrn."],
       ["Ratskeller München", "Bavarian classics in cellars under the town hall."],
@@ -145,6 +188,10 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["St. Nicholas Memorial", "War ruin with a glass lift up the spire."],
       ["St. Peter's Church", "The oldest parish church in the city center."],
     ],
+    music: [
+      ["Elbphilharmonie concert", "Concerts in the famous harbor concert hall.", "https://www.elbphilharmonie.de/en/whats-on"],
+      ["Hamburg State Opera", "Opera and the Hamburg Ballet.", "https://www.staatsoper-hamburg.de/en/"],
+    ],
     restaurants: [
       ["Fischmarkt (Sunday mornings)", "The early-morning fish market by the Elbe."],
       ["Brücke 10", "Fish sandwiches on the Landungsbrücken."],
@@ -176,6 +223,10 @@ export const CITY_OPTIONS: CityOptions[] = [
     churches: [
       ["Frankfurt Cathedral", "Where emperors were crowned. Climb the tower."],
       ["St. Paul's Church", "Seat of Germany's first parliament in 1848."],
+    ],
+    music: [
+      ["Oper Frankfurt", "One of Germany's top opera houses.", "https://oper-frankfurt.de/en/"],
+      ["Alte Oper", "Concerts in a grand 19th-century opera house.", "https://www.alteoper.de/en/"],
     ],
     restaurants: [
       ["Kleinmarkthalle", "Market hall with local Grüne Soße and sausages."],
@@ -209,6 +260,10 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["Great St. Martin Church", "Romanesque church in the old town."],
       ["St. Ursula's Golden Chamber", "Walls covered in relics."],
     ],
+    music: [
+      ["Kölner Philharmonie", "Concerts beside the cathedral.", "https://www.koelner-philharmonie.de/en"],
+      ["Oper Köln", "Cologne's opera company.", "https://www.oper.koeln/en"],
+    ],
     restaurants: [
       ["Früh am Dom", "Himmel un Ääd and Kölsch next to the cathedral."],
       ["Peters Brauhaus", "Old-town brewhouse with Cologne dishes."],
@@ -239,6 +294,9 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["Frauenkirche", "Rebuilt baroque church. Climb the dome."],
       ["Dresden Cathedral (Hofkirche)", "Royal church with a famous Silbermann organ."],
     ],
+    music: [
+      ["Semperoper", "Dresden's famous opera house, home of the Staatskapelle.", "https://www.semperoper.de/en.html"],
+    ],
     restaurants: [
       ["Pulverturm", "Saxon food in vaulted cellars by the Frauenkirche."],
       ["Sophienkeller", "Medieval-themed cellar restaurant."],
@@ -266,6 +324,9 @@ export const CITY_OPTIONS: CityOptions[] = [
     churches: [
       ["Church of the Holy Spirit", "Gothic church on the Marktplatz."],
       ["Jesuit Church", "Baroque church in the old town."],
+    ],
+    music: [
+      ["Theater und Orchester Heidelberg", "Opera, theater and concerts in the old town.", "https://www.theaterheidelberg.de/"],
     ],
     restaurants: [
       ["Zum Roten Ochsen", "Historic student tavern since 1703."],
@@ -296,6 +357,10 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["St. Lawrence Church", "Gothic church with a carved Annunciation."],
       ["St. Sebaldus Church", "Nuremberg's oldest parish church."],
       ["Frauenkirche", "Home of the mechanical clock show (Männleinlaufen)."],
+    ],
+    music: [
+      ["Staatstheater Nürnberg Opera House", "Opera and ballet in a 1905 Art Nouveau building.", "https://www.staatstheater-nuernberg.de/en"],
+      ["Klassik Open Air", "Free summer orchestra concerts in the Luitpoldhain park.", "https://klassikopenair.nuernberg.de/en/"],
     ],
     restaurants: [
       ["Zum Gulden Stern", "Beechwood-grilled Nuremberg bratwursts."],
@@ -328,6 +393,10 @@ export const CITY_OPTIONS: CityOptions[] = [
       ["St. Lambertus Basilica", "Old-town church with a famous twisted spire."],
       ["St. Andreas Church", "Baroque church in the Altstadt."],
     ],
+    music: [
+      ["Deutsche Oper am Rhein", "Opera and ballet at the edge of the Altstadt.", "https://operamrhein.de/en/"],
+      ["Tonhalle", "Symphony concerts in a domed hall on the Rhine.", "https://www.tonhalle.de/en/"],
+    ],
     restaurants: [
       ["Brauerei Schumacher (Oststraße)", "Rheinischer Sauerbraten and Altbier since 1838."],
       ["Im Füchschen", "Pork knuckle, sauerbraten and Altbier ice cream."],
@@ -356,6 +425,9 @@ export const CITY_OPTIONS: CityOptions[] = [
     ],
     churches: [
       ["Stiftskirche", "Stuttgart's main church, by Schillerplatz."],
+    ],
+    music: [
+      ["Stuttgart State Opera", "Opera and the Stuttgart Ballet.", "https://www.staatsoper-stuttgart.de/en/"],
     ],
     restaurants: [
       ["Markthalle Stuttgart", "Art Nouveau market hall with food stalls."],

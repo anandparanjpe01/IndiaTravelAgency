@@ -41,9 +41,10 @@ export default function GermanyTrip() {
 
         <h2 className={h2}>Build your own plan</h2>
         <p className="mt-2 text-sm text-white/70">
-          Choose from the top 10 cities in Germany, set your days, pick
-          museums, town squares, churches, restaurants, bars and a 5★ hotel,
-          then press Build my plan. Your choices are saved in this browser.
+          Choose from the top 10 cities in Germany, set your days and
+          dates, pick museums, squares, churches, opera, restaurants, bars and
+          a 5★ hotel, then let Gemini plan each day. Share the result with a
+          link or save it as a PDF.
         </p>
         <TripBuilder />
 
