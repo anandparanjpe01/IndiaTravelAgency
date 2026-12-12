@@ -288,7 +288,12 @@ export function TripBuilder() {
 
       {plan && (
         <section id="my-plan" className="mt-12">
-          <h2 className="text-2xl font-semibold tracking-tight text-amber-200">My plan</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-amber-200">My Germany trip plan</h2>
+          <p className="mt-1 text-sm text-white/70">
+            {plan.length} {plan.length === 1 ? "city" : "cities"} ·{" "}
+            {plan.reduce((n, c) => n + c.days.length, 0)} days ·{" "}
+            {plan.map((c) => c.city).join(" → ")}
+          </p>
           {plan.map((cp) => (
             <div key={cp.city} className="mt-6">
               <h3 className="text-xl font-semibold">{cp.city}</h3>
@@ -325,9 +330,9 @@ export function TripBuilder() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="mt-6 rounded-full border border-white/25 px-4 py-2 text-sm text-white/80 hover:bg-white/10"
+            className="mt-6 rounded-full print:hidden border border-white/25 px-4 py-2 text-sm text-white/80 hover:bg-white/10"
           >
-            Print or save as PDF
+            Print or save my plan as PDF
           </button>
         </section>
       )}
