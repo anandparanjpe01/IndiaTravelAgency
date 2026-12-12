@@ -1,215 +1,327 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  CATEGORY_LABELS,
+  CATEGORIES,
   CITY_OPTIONS,
-  type Category,
   type CityOptions,
   type Pick,
 } from "@/lib/germany-picks";
 
-const STORAGE_KEY = "germany-trip-picks";
-const CATEGORIES: Category[] = ["places", "restaurants", "bars"];
+const STORAGE_KEY = "germany-trip-builder-v2";
+
+type Stop = { city: string; days: number };
+type Saved = { stops: Stop[]; picked: string[] };
+
+const DEFAULT_STOPS: Stop[] = [
+  { city: "Munich", days: 3 },
+  { city: "Nuremberg", days: 3 },
+  { city: "Düsseldorf", days: 4 },
+];
 
 type DayPlan = {
   dayNumber: number;
   city: string;
-  places: Pick[];
+  sights: Pick[];
   restaurant?: Pick;
   bar?: Pick;
 };
+type CityPlan = { city: string; hotel?: Pick; days: DayPlan[] };
 
-/** Spreads one city's picks across its days: up to 2 places, 1 restaurant, 1 bar each day. */
-function planCity(city: CityOptions, picked: Set<string>, firstDay: number): DayPlan[] {
-  const places = city.places.filter((p) => picked.has(p.id));
-  const restaurants = city.restaurants.filter((p) => picked.has(p.id));
-  const bars = city.bars.filter((p) => picked.has(p.id));
-  const days: DayPlan[] = Array.from({ length: city.days }, (_, i) => ({
-    dayNumber: firstDay + i,
-    city: city.city,
-    places: [],
+const SIGHT_KEYS = ["museums", "squares", "churches"] as const;
+const byCity = (name: string) => CITY_OPTIONS.find((c) => c.city === name)!;
+
+/** Spreads one city's picks over its days: 2 sights, 1 restaurant, 1 bar a day. */
+function planCity(c: CityOptions, days: number, picked: Set<string>, first: number): CityPlan {
+  const chosen = (list: Pick[]) => list.filter((p) => picked.has(p.id));
+  // Interleave museums, squares and churches so each day gets a mix.
+  const lists = SIGHT_KEYS.map((k) => chosen(c[k]));
+  const sights: Pick[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++)
+    for (const l of lists) if (l[i]) sights.push(l[i]);
+  const restaurants = chosen(c.restaurants);
+  const bars = chosen(c.bars);
+  const out: DayPlan[] = Array.from({ length: days }, (_, i) => ({
+    dayNumber: first + i,
+    city: c.city,
+    sights: [],
   }));
-  places.forEach((p, i) => days[i % city.days].places.push(p));
-  restaurants.slice(0, city.days).forEach((p, i) => (days[i].restaurant = p));
-  bars.slice(0, city.days).forEach((p, i) => (days[i].bar = p));
-  return days;
+  sights.forEach((p, i) => out[i % days].sights.push(p));
+  restaurants.slice(0, days).forEach((p, i) => (out[i].restaurant = p));
+  bars.slice(0, days).forEach((p, i) => (out[i].bar = p));
+  return { city: c.city, hotel: chosen(c.hotels)[0], days: out };
 }
 
 export function TripBuilder() {
+  const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [cityIndex, setCityIndex] = useState(0);
-  const [plan, setPlan] = useState<DayPlan[] | null>(null);
+  const [active, setActive] = useState("Munich");
+  const [plan, setPlan] = useState<CityPlan[] | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
-  // Remember picks in this browser between visits.
+  // Restore saved choices from this browser.
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPicked(new Set(JSON.parse(saved) as string[]));
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Saved | null;
+      if (saved) {
+        const valid = saved.stops.filter((s) => CITY_OPTIONS.some((c) => c.city === s.city));
+        /* eslint-disable react-hooks/set-state-in-effect */
+        setStops(valid);
+        setPicked(new Set(saved.picked));
+        if (valid[0]) setActive(valid[0].city);
+        /* eslint-enable react-hooks/set-state-in-effect */
       }
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
     }
+    setLoaded(true);
   }, []);
 
-  function toggle(id: string) {
+  useEffect(() => {
+    if (loaded)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, picked: [...picked] }));
+  }, [stops, picked, loaded]);
+
+  const stopFor = (name: string) => stops.find((s) => s.city === name);
+  const totalDays = stops.reduce((n, s) => n + s.days, 0);
+
+  function toggleCity(name: string) {
+    setPlan(null);
+    if (stopFor(name)) {
+      setStops(stops.filter((s) => s.city !== name));
+      if (active === name) setActive(stops.find((s) => s.city !== name)?.city ?? "");
+    } else {
+      setStops([...stops, { city: name, days: byCity(name).defaultDays }]);
+      setActive(name);
+    }
+  }
+
+  function setDays(name: string, days: number) {
+    setPlan(null);
+    setStops(stops.map((s) => (s.city === name ? { ...s, days: Math.max(1, Math.min(14, days)) } : s)));
+  }
+
+  function togglePick(id: string) {
     setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
       return next;
     });
   }
 
-  function clearAll() {
+  function reset() {
+    setStops(DEFAULT_STOPS);
     setPicked(new Set());
+    setActive("Munich");
     setPlan(null);
-    localStorage.removeItem(STORAGE_KEY);
   }
 
   function buildPlan() {
     let day = 1;
-    const days: DayPlan[] = [];
-    for (const city of CITY_OPTIONS) {
-      days.push(...planCity(city, picked, day));
-      day += city.days;
-    }
-    setPlan(days);
+    const result = stops.map((s) => {
+      const p = planCity(byCity(s.city), s.days, picked, day);
+      day += s.days;
+      return p;
+    });
+    setPlan(result);
     requestAnimationFrame(() =>
       document.getElementById("my-plan")?.scrollIntoView({ behavior: "smooth" }),
     );
   }
 
-  const city = CITY_OPTIONS[cityIndex];
-  const countFor = useMemo(
-    () => (c: CityOptions) =>
-      [...c.places, ...c.restaurants, ...c.bars].filter((p) => picked.has(p.id)).length,
-    [picked],
-  );
+  const activeCity = stopFor(active) ? byCity(active) : undefined;
+  const pickedIn = (c: CityOptions) =>
+    CATEGORIES.reduce((n, { key }) => n + c[key].filter((p) => picked.has(p.id)).length, 0);
 
   return (
-    <div className="mt-8">
-      <div role="tablist" className="flex flex-wrap gap-2">
-        {CITY_OPTIONS.map((c, i) => (
-          <button
-            key={c.city}
-            role="tab"
-            aria-selected={i === cityIndex}
-            onClick={() => setCityIndex(i)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-              i === cityIndex
-                ? "bg-amber-300 text-slate-950"
-                : "border border-white/25 bg-white/10 text-white hover:bg-white/20"
-            }`}
-          >
-            {c.city} · {c.days} days
-            {countFor(c) > 0 && (
-              <span className="ml-2 rounded-full bg-slate-950/20 px-2 text-xs">
-                {countFor(c)} picked
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      <p className="mt-4 text-sm text-white/70">
-        Pick what you like in {city.city}. Aim for up to {city.days * 2} places,
-        and up to {city.days} restaurants and {city.days} bars (one of each a day).
-      </p>
-
-      {CATEGORIES.map((cat) => (
-        <section key={cat} className="mt-6">
-          <h3 className="text-lg font-semibold text-amber-200">{CATEGORY_LABELS[cat]}</h3>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {city[cat].map((p) => {
-              const on = picked.has(p.id);
-              return (
-                <li key={p.id}>
-                  <label
-                    className={`flex h-full cursor-pointer gap-3 rounded-xl border p-4 backdrop-blur-sm transition ${
-                      on
-                        ? "border-amber-300 bg-amber-300/10"
-                        : "border-white/15 bg-slate-950/40 hover:border-white/30"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => toggle(p.id)}
-                      className="mt-1 h-4 w-4 accent-amber-300"
-                    />
-                    <span>
-                      <span className="block font-medium">{p.name}</span>
-                      <span className="mt-1 block text-sm text-white/75">{p.blurb}</span>
-                      {p.tags && (
-                        <span className="mt-2 flex flex-wrap gap-1">
-                          {p.tags.map((t) => (
-                            <span key={t} className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs text-white/70">
-                              {t}
-                            </span>
-                          ))}
-                        </span>
-                      )}
+    <div className="mt-6">
+      {/* Step 1: cities and days */}
+      <section className="rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
+        <h3 className="font-semibold">
+          1. Pick your cities and days{" "}
+          <span className="font-normal text-white/60">({totalDays} days total)</span>
+        </h3>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {CITY_OPTIONS.map((c) => {
+            const stop = stopFor(c.city);
+            return (
+              <li
+                key={c.city}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
+                  stop ? "border-amber-300 bg-amber-300/10" : "border-white/15"
+                }`}
+              >
+                <label className="flex flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!!stop}
+                    onChange={() => toggleCity(c.city)}
+                    className="h-4 w-4 accent-amber-300"
+                  />
+                  <span>{c.city}</span>
+                </label>
+                {stop && (
+                  <span className="flex items-center gap-1 text-sm">
+                    <button
+                      type="button"
+                      aria-label={`Fewer days in ${c.city}`}
+                      onClick={() => setDays(c.city, stop.days - 1)}
+                      className="h-7 w-7 rounded-full border border-white/25 hover:bg-white/10"
+                    >
+                      −
+                    </button>
+                    <span className="w-14 text-center">
+                      {stop.days} {stop.days === 1 ? "day" : "days"}
                     </span>
-                  </label>
-                </li>
+                    <button
+                      type="button"
+                      aria-label={`More days in ${c.city}`}
+                      onClick={() => setDays(c.city, stop.days + 1)}
+                      className="h-7 w-7 rounded-full border border-white/25 hover:bg-white/10"
+                    >
+                      +
+                    </button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {stops.length > 1 && (
+          <p className="mt-3 text-sm text-white/60">
+            Route order: {stops.map((s) => s.city).join(" → ")}
+          </p>
+        )}
+      </section>
+
+      {/* Step 2: picks per city */}
+      <section className="mt-6">
+        <h3 className="font-semibold">2. Pick what you&apos;d like to do in each city</h3>
+        {stops.length === 0 ? (
+          <p className="mt-2 text-sm text-white/60">Pick at least one city above.</p>
+        ) : (
+          <div role="tablist" className="mt-3 flex flex-wrap gap-2">
+            {stops.map((s) => {
+              const n = pickedIn(byCity(s.city));
+              return (
+                <button
+                  key={s.city}
+                  role="tab"
+                  aria-selected={s.city === active}
+                  onClick={() => setActive(s.city)}
+                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                    s.city === active
+                      ? "bg-amber-300 text-slate-950"
+                      : "border border-white/25 bg-white/10 hover:bg-white/20"
+                  }`}
+                >
+                  {s.city}
+                  {n > 0 && <span className="ml-2 rounded-full bg-slate-950/20 px-2 text-xs">{n}</span>}
+                </button>
               );
             })}
-          </ul>
-        </section>
-      ))}
+          </div>
+        )}
 
-      <div className="sticky bottom-4 mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-slate-950/80 p-4 backdrop-blur">
-        <span className="text-sm text-white/80">{picked.size} picked across all cities</span>
+        {activeCity &&
+          CATEGORIES.map(({ key, label, icon }) => (
+            <div key={key} className="mt-6">
+              <h4 className="text-lg font-semibold text-amber-200">
+                {icon} {label}
+                {key === "hotels" && (
+                  <span className="ml-2 text-sm font-normal text-white/60">
+                    (the first one you pick is used; check star ratings when booking)
+                  </span>
+                )}
+              </h4>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {activeCity[key].map((p) => {
+                  const on = picked.has(p.id);
+                  return (
+                    <li key={p.id}>
+                      <label
+                        className={`flex h-full cursor-pointer gap-3 rounded-xl border p-4 backdrop-blur-sm transition ${
+                          on ? "border-amber-300 bg-amber-300/10" : "border-white/15 bg-slate-950/40 hover:border-white/30"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() => togglePick(p.id)}
+                          className="mt-1 h-4 w-4 accent-amber-300"
+                        />
+                        <span>
+                          <span className="block font-medium">{p.name}</span>
+                          <span className="mt-1 block text-sm text-white/75">{p.blurb}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+      </section>
+
+      {/* Step 3: build */}
+      <div className="sticky bottom-4 z-10 mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-slate-950/85 p-4 backdrop-blur">
+        <span className="text-sm text-white/80">
+          {stops.length} {stops.length === 1 ? "city" : "cities"} · {totalDays} days · {picked.size} picks
+        </span>
         <button
           type="button"
           onClick={buildPlan}
-          disabled={picked.size === 0}
+          disabled={stops.length === 0}
           className="ml-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Build my plan
+          3. Build my plan
         </button>
         <button
           type="button"
-          onClick={clearAll}
+          onClick={reset}
           className="rounded-full border border-white/25 px-4 py-2.5 text-sm text-white/80 hover:bg-white/10"
         >
-          Clear
+          Start over
         </button>
       </div>
 
       {plan && (
         <section id="my-plan" className="mt-12">
           <h2 className="text-2xl font-semibold tracking-tight text-amber-200">My plan</h2>
-          <ol className="mt-4 space-y-4">
-            {plan.map((d) => {
-              const empty = d.places.length === 0 && !d.restaurant && !d.bar;
-              return (
-                <li key={d.dayNumber} className="rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
-                  <p className="font-medium">
-                    <span className="mr-2 rounded-md bg-amber-300/15 px-2 py-0.5 font-mono text-xs font-semibold text-amber-200">
-                      Day {d.dayNumber}
-                    </span>
-                    {d.city}
-                  </p>
-                  {empty ? (
-                    <p className="mt-2 text-sm text-white/60">Free day: nothing picked yet.</p>
-                  ) : (
-                    <ul className="mt-3 space-y-1 text-sm text-white/85">
-                      {d.places.map((p) => (
-                        <li key={p.id}>📍 {p.name}</li>
-                      ))}
-                      {d.restaurant && <li>🍽️ {d.restaurant.name}</li>}
-                      {d.bar && <li>🍺 {d.bar.name}</li>}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          {plan.map((cp) => (
+            <div key={cp.city} className="mt-6">
+              <h3 className="text-xl font-semibold">{cp.city}</h3>
+              <p className="mt-1 text-sm text-white/70">
+                🏨 {cp.hotel ? cp.hotel.name : "No hotel picked yet"}
+              </p>
+              <ol className="mt-3 space-y-3">
+                {cp.days.map((d) => {
+                  const empty = d.sights.length === 0 && !d.restaurant && !d.bar;
+                  return (
+                    <li key={d.dayNumber} className="rounded-xl border border-white/15 bg-slate-950/40 p-4 backdrop-blur-sm">
+                      <p className="font-medium">
+                        <span className="rounded-md bg-amber-300/15 px-2 py-0.5 font-mono text-xs font-semibold text-amber-200">
+                          Day {d.dayNumber}
+                        </span>
+                      </p>
+                      {empty ? (
+                        <p className="mt-2 text-sm text-white/60">Free day: nothing picked for it yet.</p>
+                      ) : (
+                        <ul className="mt-2 space-y-1 text-sm text-white/85">
+                          {d.sights.map((p) => (
+                            <li key={p.id}>📍 {p.name}</li>
+                          ))}
+                          {d.restaurant && <li>🍽️ {d.restaurant.name}</li>}
+                          {d.bar && <li>🍺 {d.bar.name}</li>}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
           <button
             type="button"
             onClick={() => window.print()}

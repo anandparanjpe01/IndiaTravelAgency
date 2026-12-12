@@ -48,7 +48,7 @@ export default function Home() {
             href="/germany"
             className="inline-block rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-200"
           >
-            🇩🇪 See our Germany family trip
+            🇩🇪 Plan a Germany trip
           </Link>
         </div>
 

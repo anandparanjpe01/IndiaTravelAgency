@@ -10,7 +10,7 @@ import {
 } from "@/lib/germany-trip";
 
 export const metadata: Metadata = {
-  title: "Germany family trip · India Trip Planner",
+  title: "Germany trip builder · India Trip Planner",
 };
 
 const card =
@@ -27,10 +27,10 @@ export default function GermanyTrip() {
           ← Home
         </Link>
         <h1 className="mt-6 text-4xl font-semibold tracking-tight">
-          Germany family trip
+          Germany trip builder
         </h1>
         <p className="mt-2 text-lg text-white/75">
-          Munich · Nuremberg · Düsseldorf: a sample 10-day plan
+          Build your own trip, or use our Munich · Nuremberg · Düsseldorf sample
         </p>
 
         <div className={`${card} mt-8 space-y-2 text-sm text-white/85`}>
@@ -41,9 +41,9 @@ export default function GermanyTrip() {
 
         <h2 className={h2}>Build your own plan</h2>
         <p className="mt-2 text-sm text-white/70">
-          Pick places, restaurants and bars in each city, then press Build my
-          plan to spread them across your days. Your picks are saved in this
-          browser.
+          Choose from the top 10 cities in Germany, set your days, pick
+          museums, town squares, churches, restaurants, bars and a 5★ hotel,
+          then press Build my plan. Your choices are saved in this browser.
         </p>
         <TripBuilder />
 
