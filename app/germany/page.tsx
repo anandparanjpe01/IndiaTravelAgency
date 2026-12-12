@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TripBuilder } from "@/components/trip-builder";
 import {
   atAGlance,
   cities,
@@ -38,7 +39,18 @@ export default function GermanyTrip() {
           <p>{tripIntro.shape}</p>
         </div>
 
-        <h2 className={h2}>The mix at a glance</h2>
+        <h2 className={h2}>Build your own plan</h2>
+        <p className="mt-2 text-sm text-white/70">
+          Pick places, restaurants and bars in each city, then press Build my
+          plan to spread them across your days. Your picks are saved in this
+          browser.
+        </p>
+        <TripBuilder />
+
+        <h2 className={h2}>Our sample plan</h2>
+        <p className="mt-2 text-sm text-white/70">A ready-made version, if you&apos;d rather not pick.</p>
+
+        <h3 className="mt-8 text-lg font-semibold text-amber-200">The mix at a glance</h3>
         <div className={`${card} mt-4 overflow-x-auto p-0`}>
           <table className="w-full text-sm">
             <thead>
