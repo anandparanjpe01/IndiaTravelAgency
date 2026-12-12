@@ -8,6 +8,7 @@ import { addDays, dateNotes } from "@/lib/trip-dates";
 import { trainMinutes } from "@/lib/train-times";
 
 export const SIGHTS: Category[] = ["museums", "squares", "churches"];
+export const TIME_ORDER = ["Morning", "Lunch", "Afternoon", "Evening"];
 
 export function cityData(name: string) {
   return CITY_OPTIONS.find((c) => c.city === name);
@@ -47,7 +48,7 @@ export function skeleton(req: PlanRequest): TripPlan["cities"] {
   }));
 }
 
-function toStop(p: Pick & { category: Category }, timeOfDay: PlannedStop["timeOfDay"]): PlannedStop {
+export function toStop(p: Pick & { category: Category }, timeOfDay: PlannedStop["timeOfDay"]): PlannedStop {
   return {
     id: p.id,
     name: p.name,
@@ -61,6 +62,13 @@ function toStop(p: Pick & { category: Category }, timeOfDay: PlannedStop["timeOf
     address: "",
     typicalHours: "",
   };
+}
+
+/** Default time slot for a pick that the planner didn't place. */
+export function defaultTime(category: Category): PlannedStop["timeOfDay"] {
+  if (category === "restaurants") return "Lunch";
+  if (category === "bars" || category === "music") return "Evening";
+  return "Afternoon";
 }
 
 /** Days in a row where both days have 2+ museums. */
@@ -103,7 +111,10 @@ export function simplePlan(req: PlanRequest): TripPlan {
     food.slice(0, days.length).forEach((p, i) => days[i].stops.splice(1, 0, toStop(p, "Lunch")));
     bars.slice(0, days.length).forEach((p, i) => days[days.length - 1 - i].stops.push(toStop(p, "Evening")));
     music.slice(0, days.length).forEach((p, i) => days[i % days.length].stops.push(toStop(p, "Evening")));
-    days.forEach((d) => (d.title = d.train ? `Travel day from ${d.train.from}` : `${c.city}`));
+    days.forEach((d) => {
+      d.title = d.train ? `Travel day from ${d.train.from}` : c.city;
+      d.stops.sort((a, b) => TIME_ORDER.indexOf(a.timeOfDay) - TIME_ORDER.indexOf(b.timeOfDay));
+    });
     return { ...c, hotel: hotelFor(c.city, picked), days };
   });
   return {

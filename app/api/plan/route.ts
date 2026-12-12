@@ -7,12 +7,15 @@ import {
 } from "@/lib/gemini-errors";
 import { GEMINI_MODEL } from "@/lib/model";
 import {
+  TIME_ORDER,
   balanceWarnings,
   cityData,
+  defaultTime,
   hotelFor,
   picksFor,
   simplePlan,
   skeleton,
+  toStop,
 } from "@/lib/plan-builder";
 import { ModelPlan, PlanRequest, type TripPlan } from "@/lib/plan-schema";
 import { formatMinutes } from "@/lib/train-times";
@@ -98,18 +101,33 @@ export async function POST(request: Request) {
     const allowed = new Map(
       days.flatMap((c) => picksFor(c.city, picked).map((p) => [p.id, { ...p, city: c.city }] as const)),
     );
+    // Match the model's ids to our picks, tolerating small id typos.
+    const resolve = (id: string) =>
+      allowed.get(id) ??
+      [...allowed.values()].find((p) => p.id.endsWith(id) || id.endsWith(p.id));
     const used = new Set<string>();
     for (const c of days) {
       for (const d of c.days) {
         const md = result.days.find((x) => x.dayNumber === d.dayNumber);
         d.title = md?.title ?? "";
         d.stops = (md?.stops ?? []).flatMap((s) => {
-          const p = allowed.get(s.id);
-          if (!p || p.city !== c.city || used.has(s.id)) return [];
-          used.add(s.id);
-          return [{ ...s, name: p.name, category: p.category, url: p.url }];
+          const p = resolve(s.id);
+          if (!p || p.city !== c.city || used.has(p.id)) return [];
+          used.add(p.id);
+          return [{ ...s, id: p.id, name: p.name, category: p.category, url: p.url }];
         });
       }
+      // Anything the model skipped goes on the lightest day in its city.
+      for (const p of picksFor(c.city, picked)) {
+        if (used.has(p.id)) continue;
+        const day = [...c.days].sort(
+          (a, b) => a.stops.length + (a.train ? 2 : 0) - (b.stops.length + (b.train ? 2 : 0)),
+        )[0];
+        day.stops.push(toStop(p, defaultTime(p.category)));
+        used.add(p.id);
+      }
+      for (const d of c.days)
+        d.stops.sort((a, b) => TIME_ORDER.indexOf(a.timeOfDay) - TIME_ORDER.indexOf(b.timeOfDay));
     }
     const cities = days.map((c) => ({ ...c, hotel: hotelFor(c.city, picked) }));
     const plan: TripPlan = {
