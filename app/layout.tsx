@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "India Trip Planner",
+  title: "Germany Travel Builder",
   description: "A multi-agent assistant that plans realistic trips across India.",
 };
 

@@ -10,7 +10,7 @@ import {
 } from "@/lib/germany-trip";
 
 export const metadata: Metadata = {
-  title: "Germany trip builder · India Trip Planner",
+  title: "Germany Travel Builder",
 };
 
 const card =
@@ -27,7 +27,7 @@ export default function GermanyTrip() {
           ← Home
         </Link>
         <h1 className="mt-6 text-4xl font-semibold tracking-tight">
-          Germany trip builder
+          Germany Travel Builder
         </h1>
         <p className="mt-2 text-lg text-white/75">
           Build your own trip, or use our Munich · Nuremberg · Düsseldorf sample

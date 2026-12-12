@@ -37,7 +37,7 @@ export default function Home() {
           AI Developers Workshop
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
-          India Trip Planner
+          Germany Travel Builder
         </h1>
         <p className="mt-4 text-lg text-white/75">
           A multi-agent assistant that plans realistic trips across India.
