@@ -1,6 +1,6 @@
-# India Trip Planner: AI Developers Workshop starter
+# Germany Travel Builder
 
-The starter app for the [AI Developers Workshop](https://shashankbl.github.io/ai_developer_workshop/). Over two days you'll turn this "Coming soon" page into a multi-agent trip planner for India, one milestone at a time.
+The starter app for the [AI Developers Workshop](https://shashankbl.github.io/ai_developer_workshop/). It has grown into a trip planner for Germany: pick cities, days and places, and Gemini plans each day.
 
 > **Think of it like a restaurant opening its doors with a "Coming soon" sign.** Nothing is on the menu yet, but the kitchen, the address and the front door all work. Every feature you build later is just a change to a place that already exists: push, and it's live.
 
@@ -48,7 +48,7 @@ flowchart LR
    ```bash
    npm run dev
    ```
-5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see the **India Trip Planner** home page.
+5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see the **Germany Travel Builder** home page.
    Open [http://localhost:3000/api/health](http://localhost:3000/api/health). `"ok": true` means your key works.
 
 ### Put it online

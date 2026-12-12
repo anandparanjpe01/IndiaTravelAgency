@@ -40,7 +40,7 @@ export default function Home() {
           Germany Travel Builder
         </h1>
         <p className="mt-4 text-lg text-white/75">
-          A multi-agent assistant that plans realistic trips across India.
+          Plan a family trip across Germany, day by day.
         </p>
 
         <div className="mt-10">
