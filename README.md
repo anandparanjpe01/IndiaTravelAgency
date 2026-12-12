@@ -48,7 +48,7 @@ flowchart LR
    ```bash
    npm run dev
    ```
-5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see **India Trip Planner: Coming soon: your trip planner**.
+5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see the **India Trip Planner** home page.
    Open [http://localhost:3000/api/health](http://localhost:3000/api/health). `"ok": true` means your key works.
 
 ### Put it online
