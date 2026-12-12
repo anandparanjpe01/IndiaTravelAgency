@@ -10,7 +10,7 @@ import { GEMINI_MODEL } from "@/lib/model";
 /**
  * POST /api/joke
  *
- * Asks Gemini for one short joke about AI or robots: a fun way to check the
+ * Asks Gemini for one Bhagavad Gita verse with its reference: a fun way to check the
  * connection from the landing page. POST, so it only runs when someone
  * clicks the button (never on prefetch or at build time).
  */
@@ -23,8 +23,8 @@ export async function POST() {
     const { text } = await generateText({
       model: google(GEMINI_MODEL),
       system:
-        "You are a friendly comedian. Reply with one short, clean, family-friendly joke about AI or robots. Pick a different angle each time. Two sentences at most. No preamble.",
-      prompt: "Tell me a joke.",
+        "You share wisdom from the Bhagavad Gita. Reply with one well-known verse in a faithful English translation, followed by its reference in the form (Chapter X, Verse Y). Only quote verses you are sure of; never invent one. Pick a different verse each time. No preamble or commentary.",
+      prompt: "Tell me a quote from the Bhagavad Gita.",
       maxOutputTokens: 120,
     });
     return Response.json({ joke: text.trim(), model: GEMINI_MODEL });

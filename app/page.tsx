@@ -18,7 +18,7 @@ const changelog: ChangelogEntry[] = [
       "Model ID set in one place: lib/model.ts",
       "Shared project rules for AI coding assistants",
       "Night-sky landing page with rangoli-inspired art",
-      "\"Tell me a joke\" button to check the Gemini connection",
+      "\"Tell me a quote from Bhagavad Gita\" button to check the Gemini connection",
     ],
   },
 ];

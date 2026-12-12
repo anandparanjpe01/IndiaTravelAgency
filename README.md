@@ -49,7 +49,7 @@ flowchart LR
    npm run dev
    ```
 5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see **India Trip Planner: Coming soon: your trip planner**.
-   Click **😄 Tell me a joke**. A joke with **✓ Gemini is connected** means your key works.
+   Click **🪷 Tell me a quote from Bhagavad Gita**. A quote with **✓ Gemini is connected** means your key works.
 
 ### Put it online
 
@@ -69,7 +69,7 @@ From now on, every push to `main` redeploys automatically.
 - [ ] The project is in **your own** GitHub repo, and `.env.local` is **not** in it
 - [ ] Your `.vercel.app` link loads the same page from a phone or another browser
 - [ ] `GOOGLE_GENERATIVE_AI_API_KEY` is set in Vercel → Settings → Environment Variables
-- [ ] **Tell me a joke** works on your live link
+- [ ] **Tell me a quote from Bhagavad Gita** works on your live link
 - [ ] You posted your live link in the cohort chat
 
 ---
@@ -145,7 +145,7 @@ ai-app-starter/
 
 Two ways to check that your key works, so a problem shows up now and not halfway through M1. Both use the model in `lib/model.ts` (`gemini-3.5-flash-lite`).
 
-**😄 Tell me a joke** (on the home page): the friendly way. The button calls `POST /api/joke` on your own server, which asks Gemini for a short joke about AI or robots. Your browser never sees the key.
+**🪷 Tell me a quote from Bhagavad Gita** (on the home page): the friendly way. The button calls `POST /api/joke` on your own server, which asks Gemini for a verse from the Bhagavad Gita. Your browser never sees the key.
 
 ```mermaid
 sequenceDiagram

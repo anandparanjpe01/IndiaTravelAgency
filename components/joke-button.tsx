@@ -9,7 +9,7 @@ type JokeState =
   | { status: "error"; message: string };
 
 /**
- * "Tell me a joke" button: checks the Gemini connection end to end.
+ * "Tell me a quote from Bhagavad Gita" button: checks the Gemini connection end to end.
  * The browser only talks to our own /api/joke route; the API key stays
  * on the server.
  */
@@ -45,7 +45,7 @@ export function JokeButton() {
         disabled={state.status === "loading"}
         className="rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:cursor-wait disabled:opacity-70"
       >
-        {state.status === "loading" ? "Thinking…" : "😄 Tell me a joke"}
+        {state.status === "loading" ? "Thinking…" : "🪷 Tell me a quote from Bhagavad Gita"}
       </button>
 
       <div aria-live="polite" className="w-full">
