@@ -21,7 +21,7 @@ const td = "border-t border-white/10 px-3 py-2 align-top";
 
 export default function GermanyTrip() {
   return (
-    <main className="bg-palace-night flex-1 px-6 py-16 text-white">
+    <main className="bg-palace-night flex-1 px-6 py-16 text-white lg:has-[#trip-chat]:pr-[22rem] xl:has-[#trip-chat]:pr-[26rem]">
       <div className="mx-auto w-full max-w-3xl">
         <Link href="/" className="text-sm text-amber-300 hover:underline">
           ← Home

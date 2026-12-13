@@ -85,13 +85,17 @@ export function TripChat({ plan }: { plan: TripPlan }) {
   }
 
   return (
-    <section className="mt-10 rounded-xl border border-white/15 bg-slate-950/50 p-5 backdrop-blur-sm print:hidden">
+    <section
+      id="trip-chat"
+      aria-label="Chat about your itinerary"
+      className="mt-10 rounded-xl border border-white/15 bg-slate-950/50 p-5 backdrop-blur-sm print:hidden lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:z-20 lg:mt-0 lg:flex lg:w-80 lg:flex-col lg:bg-slate-950/90 xl:w-96"
+    >
       <h3 className="text-lg font-semibold text-amber-200">💬 Ask about your itinerary</h3>
       <p className="mt-1 text-sm text-white/60">
-        Ask anything about the plan above: timing, food, getting around, what to swap.
+        Ask anything about your plan: timing, food, getting around, what to swap.
       </p>
 
-      <div ref={listRef} className="mt-4 max-h-96 space-y-3 overflow-y-auto pr-1">
+      <div ref={listRef} className="mt-4 max-h-96 space-y-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1">
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (
