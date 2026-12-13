@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ChatMessage, TripPlan } from "@/lib/plan-schema";
+
+const SUGGESTIONS = [
+  "Which day is the busiest, and how could we lighten it?",
+  "What should we book in advance?",
+  "What local dishes should our 11-year-old try?",
+  "What's a good rainy-day swap for each city?",
+];
+
+/** Strips extra fields the chat API doesn't need, to keep the request small. */
+function compactPlan(plan: TripPlan) {
+  return {
+    startDate: plan.startDate,
+    cities: plan.cities.map((c) => ({
+      city: c.city,
+      hotel: c.hotel ? { name: c.hotel.name } : undefined,
+      days: c.days.map((d) => ({
+        dayNumber: d.dayNumber,
+        date: d.date,
+        title: d.title,
+        train: d.train,
+        notes: d.notes,
+        stops: d.stops.map((s) => ({
+          name: s.name,
+          category: s.category,
+          timeOfDay: s.timeOfDay,
+          neighborhood: s.neighborhood,
+          why: s.why,
+          walkMinutesFromPrevious: s.walkMinutesFromPrevious,
+          nearHotel: s.nearHotel,
+          address: s.address,
+          typicalHours: s.typicalHours,
+        })),
+      })),
+    })),
+  };
+}
+
+export function TripChat({ plan }: { plan: TripPlan }) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, loading]);
+
+  async function ask(question: string) {
+    const q = question.trim();
+    if (!q || loading) return;
+    const next: ChatMessage[] = [...messages, { role: "user", content: q }];
+    setMessages(next);
+    setInput("");
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: compactPlan(plan), messages: next.slice(-20) }),
+      });
+      const data = await res.json();
+      if (!res.ok || typeof data.reply !== "string") throw new Error(data.error ?? "Something went wrong.");
+      setMessages([...next, { role: "assistant", content: data.reply }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't reach the server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="mt-10 rounded-xl border border-white/15 bg-slate-950/50 p-5 backdrop-blur-sm print:hidden">
+      <h3 className="text-lg font-semibold text-amber-200">💬 Ask about your itinerary</h3>
+      <p className="mt-1 text-sm text-white/60">
+        Ask anything about the plan above: timing, food, getting around, what to swap.
+      </p>
+
+      <div ref={listRef} className="mt-4 max-h-96 space-y-3 overflow-y-auto pr-1">
+        {messages.length === 0 && (
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => ask(s)}
+                className="rounded-full border border-white/25 px-3 py-1.5 text-left text-sm text-white/85 hover:bg-white/10"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+            <p
+              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+                m.role === "user" ? "bg-amber-300 text-slate-950" : "bg-white/10 text-white/90"
+              }`}
+            >
+              {m.content}
+            </p>
+          </div>
+        ))}
+        {loading && <p className="text-sm text-white/60">Thinking…</p>}
+      </div>
+
+      {error && <p className="mt-3 text-sm text-rose-200">{error}</p>}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(input);
+        }}
+        className="mt-4 flex gap-2"
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          maxLength={2000}
+          placeholder="e.g. Is Day 3 too much walking for us?"
+          className="flex-1 rounded-full border border-white/25 bg-slate-950/60 px-4 py-2 text-sm text-white placeholder:text-white/40"
+        />
+        <button
+          type="submit"
+          disabled={loading || !input.trim()}
+          className="rounded-full bg-amber-300 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+        >
+          Ask
+        </button>
+      </form>
+      <p className="mt-2 text-xs text-white/40">Answers come from Gemini and may be wrong. Check opening times and tickets on official sites.</p>
+    </section>
+  );
+}

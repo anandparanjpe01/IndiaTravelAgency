@@ -73,3 +73,52 @@ export type TripPlan = {
   balanceWarnings: string[];
   tips: string[];
 };
+
+/** A trip plan sent back from the browser (for the follow-up chat). Size-capped. */
+const short = z.string().max(500);
+export const TripPlanInput = z.object({
+  startDate: z.string().max(20).optional(),
+  cities: z
+    .array(
+      z.object({
+        city: z.string().max(60),
+        hotel: z.object({ name: short }).partial().optional(),
+        days: z
+          .array(
+            z.object({
+              dayNumber: z.number().int(),
+              date: z.string().max(20).optional(),
+              title: short,
+              train: z.object({ from: z.string().max(60), minutes: z.number().optional() }).optional(),
+              notes: z.array(short).max(10),
+              stops: z
+                .array(
+                  z.object({
+                    name: short,
+                    category: z.string().max(30),
+                    timeOfDay: z.string().max(20),
+                    neighborhood: short,
+                    why: short,
+                    walkMinutesFromPrevious: z.number().nullable(),
+                    nearHotel: z.boolean(),
+                    address: short,
+                    typicalHours: short,
+                  }),
+                )
+                .max(15),
+            }),
+          )
+          .max(30),
+      }),
+    )
+    .max(10),
+});
+
+export const ChatRequest = z.object({
+  plan: TripPlanInput,
+  messages: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
+    .min(1)
+    .max(20),
+});
+export type ChatMessage = z.infer<typeof ChatRequest>["messages"][number];

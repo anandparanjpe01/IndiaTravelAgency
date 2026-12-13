@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TripChat } from "@/components/trip-chat";
 import type { TripPlan } from "@/lib/plan-schema";
 import { formatMinutes } from "@/lib/train-times";
 import { formatDate } from "@/lib/trip-dates";
@@ -213,6 +214,8 @@ export function TripPlanView({
           </ul>
         </div>
       )}
+
+      <TripChat key={JSON.stringify(plan).length} plan={plan} />
     </section>
   );
 }
