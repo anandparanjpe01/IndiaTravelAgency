@@ -1,7 +1,9 @@
 "use client";
 
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage, TripPlan } from "@/lib/plan-schema";
+import type { TripPlan } from "@/lib/plan-schema";
 
 const SUGGESTIONS = [
   "Which day is the busiest, and how could we lighten it?",
@@ -39,39 +41,47 @@ function compactPlan(plan: TripPlan) {
   };
 }
 
+/** The text of a chat message (useChat stores it as a list of parts). */
+function textOf(m: UIMessage) {
+  return m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+}
+
+/** Our API answers errors as {"error": "..."}; show that message, not raw JSON. */
+function friendlyError(error: Error) {
+  try {
+    const data = JSON.parse(error.message);
+    if (typeof data?.error === "string") return data.error;
+  } catch {
+    // Not JSON: fall through.
+  }
+  return error.message || "Couldn't reach the server.";
+}
+
 export function TripChat({ plan }: { plan: TripPlan }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [transport] = useState(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        // The plan rides along in `body`; send only the last 20 messages.
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: { ...body, messages: messages.slice(-20) },
+        }),
+      }),
+  );
+  const { messages, sendMessage, status, stop, error, regenerate } = useChat({ transport });
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, status]);
 
-  async function ask(question: string) {
+  function ask(question: string) {
     const q = question.trim();
-    if (!q || loading) return;
-    const next: ChatMessage[] = [...messages, { role: "user", content: q }];
-    setMessages(next);
+    if (!q || busy) return;
     setInput("");
-    setError("");
-    setLoading(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: compactPlan(plan), messages: next.slice(-20) }),
-      });
-      const data = await res.json();
-      if (!res.ok || typeof data.reply !== "string") throw new Error(data.error ?? "Something went wrong.");
-      setMessages([...next, { role: "assistant", content: data.reply }]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't reach the server.");
-    } finally {
-      setLoading(false);
-    }
+    sendMessage({ text: q }, { body: { plan: compactPlan(plan) } });
   }
 
   return (
@@ -96,21 +106,36 @@ export function TripChat({ plan }: { plan: TripPlan }) {
             ))}
           </div>
         )}
-        {messages.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <p
-              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
-                m.role === "user" ? "bg-amber-300 text-slate-950" : "bg-white/10 text-white/90"
-              }`}
-            >
-              {m.content}
-            </p>
-          </div>
-        ))}
-        {loading && <p className="text-sm text-white/60">Thinking…</p>}
+        {messages.map((m) => {
+          const text = textOf(m);
+          if (!text) return null;
+          return (
+            <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+              <p
+                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+                  m.role === "user" ? "bg-amber-300 text-slate-950" : "bg-white/10 text-white/90"
+                }`}
+              >
+                {text}
+              </p>
+            </div>
+          );
+        })}
+        {status === "submitted" && <p className="text-sm text-white/60">Thinking…</p>}
       </div>
 
-      {error && <p className="mt-3 text-sm text-rose-200">{error}</p>}
+      {error && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-rose-200">
+          <span>{friendlyError(error)}</span>
+          <button
+            type="button"
+            onClick={() => regenerate({ body: { plan: compactPlan(plan) } })}
+            className="rounded-full border border-rose-200/50 px-3 py-1 text-rose-100 hover:bg-rose-200/10"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {
@@ -126,13 +151,23 @@ export function TripChat({ plan }: { plan: TripPlan }) {
           placeholder="e.g. Is Day 3 too much walking for us?"
           className="flex-1 rounded-full border border-white/25 bg-slate-950/60 px-4 py-2 text-sm text-white placeholder:text-white/40"
         />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="rounded-full bg-amber-300 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
-        >
-          Ask
-        </button>
+        {busy ? (
+          <button
+            type="button"
+            onClick={() => stop()}
+            className="rounded-full border border-white/40 px-5 py-2 text-sm font-semibold text-white hover:bg-white/10"
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!input.trim()}
+            className="rounded-full bg-amber-300 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+          >
+            Ask
+          </button>
+        )}
       </form>
       <p className="mt-2 text-xs text-white/40">Answers come from Gemini and may be wrong. Check opening times and tickets on official sites.</p>
     </section>

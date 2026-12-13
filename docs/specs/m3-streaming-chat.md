@@ -1,6 +1,6 @@
 # Spec: Streaming follow-up chat below the itinerary
 
-**Milestone:** M3 · **Status:** Draft (waiting for approval)
+**Milestone:** M3 · **Status:** Approved
 
 ## 1. Why
 As a traveller who has built a plan, I want to ask follow-up questions about my trip in a chat right below the itinerary and see the answer appear as it is written, so that I can understand and tweak the plan without starting over.
@@ -33,11 +33,11 @@ As a traveller who has built a plan, I want to ask follow-up questions about my 
 - **Security:** the key is read only in the route (server). Nothing has the `NEXT_PUBLIC_` prefix. The build passes with no key because the model is called only at request time.
 
 ## 5. Tasks
-- [ ] Add `@ai-sdk/react`; run lint and a build without a key.
-- [ ] Create `lib/prompts.ts` and move the prompt and `describePlan` into it.
-- [ ] Switch `ChatRequest` to UI messages, with limits.
-- [ ] Rewrite `app/api/chat/route.ts` with `streamText` and keep the missing-key and error handling.
-- [ ] Rewrite `components/trip-chat.tsx` with `useChat`: streaming text, Stop, Try again, and chips.
+- [x] Add `@ai-sdk/react`; run lint and a build without a key.
+- [x] Create `lib/prompts.ts` and move the prompt and `describePlan` into it.
+- [x] Switch `ChatRequest` to UI messages, with limits.
+- [x] Rewrite `app/api/chat/route.ts` with `streamText` and keep the missing-key and error handling.
+- [x] Rewrite `components/trip-chat.tsx` with `useChat`: streaming text, Stop, Try again, and chips.
 - [ ] Test locally with no key (friendly error) and on Vercel with the key (streaming answer), then add a changelog line and push.
 
 ## 6. Check

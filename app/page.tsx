@@ -10,6 +10,15 @@ type ChangelogEntry = {
 // Newest first. Add an entry here each time you finish a milestone.
 const changelog: ChangelogEntry[] = [
   {
+    milestone: "M3",
+    title: "Streaming chat about your itinerary",
+    changes: [
+      "Ask follow-up questions below your plan; answers stream in word by word",
+      "Built with the Vercel AI SDK's useChat and streamText (app/api/chat)",
+      "Chat prompt kept in lib/prompts.ts; Stop and Try again buttons",
+    ],
+  },
+  {
     milestone: "M0",
     title: "Placeholder app live",
     changes: [

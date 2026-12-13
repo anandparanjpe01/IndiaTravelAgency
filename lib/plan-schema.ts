@@ -114,11 +114,23 @@ export const TripPlanInput = z.object({
     .max(10),
 });
 
+/**
+ * Body of POST /api/chat, as sent by useChat: the plan plus the chat so far
+ * as UI messages. Only text parts matter; other parts (like step markers)
+ * are allowed through and ignored.
+ */
 export const ChatRequest = z.object({
   plan: TripPlanInput,
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
+    .array(
+      z.object({
+        id: z.string().max(100),
+        role: z.enum(["user", "assistant"]),
+        parts: z
+          .array(z.looseObject({ type: z.string().max(40), text: z.string().max(4000).optional() }))
+          .max(20),
+      }),
+    )
     .min(1)
     .max(20),
 });
-export type ChatMessage = z.infer<typeof ChatRequest>["messages"][number];
