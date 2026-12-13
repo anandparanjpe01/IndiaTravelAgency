@@ -6,6 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { GEMINI_MODEL } from "@/lib/model";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   TIME_ORDER,
   balanceWarnings,
@@ -31,6 +32,8 @@ export const maxDuration = 60;
  * never reaches the browser. Falls back to a simple plan if Gemini fails.
  */
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "plan", 6);
+  if (limited) return limited;
   const parsed = PlanRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "That plan request didn't look right." }, { status: 400 });

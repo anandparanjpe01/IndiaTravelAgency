@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PlanSkeleton } from "@/components/plan-skeleton";
+import { StepNav } from "@/components/step-nav";
 import { TripPlanView } from "@/components/trip-plan-view";
-import { CATEGORIES, CITY_OPTIONS, type CityOptions, type Pick } from "@/lib/germany-picks";
+import { CATEGORIES, CITY_OPTIONS, type Category, type CityOptions, type Pick } from "@/lib/germany-picks";
+import { fitsPrefs, suggestPicks } from "@/lib/plan-builder";
 import type { PlanRequest, TripPlan } from "@/lib/plan-schema";
 import { formatMinutes, trainMinutes } from "@/lib/train-times";
 
@@ -59,6 +62,9 @@ export function TripBuilder() {
   const [warning, setWarning] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
+  const [shareUrl, setShareUrl] = useState("");
+  const [notice, setNotice] = useState("");
+  const [openCats, setOpenCats] = useState<Set<Category>>(new Set(["museums"]));
   const [loaded, setLoaded] = useState(false);
 
   // Restore from a share link first, else from this browser.
@@ -116,6 +122,29 @@ export function TripBuilder() {
     });
   }
 
+  /** Activity picks (not hotels) already chosen in a city. */
+  function activityPicks(name: string, set: Set<string>) {
+    const c = byCity(name);
+    return CATEGORIES.filter(({ key }) => key !== "hotels").reduce(
+      (n, { key }) => n + c[key].filter((p) => set.has(p.id)).length,
+      0,
+    );
+  }
+  const emptyCities = stops.filter((s) => activityPicks(s.city, picked) === 0).map((s) => s.city);
+
+  /** Fills every city that has no picks yet with family-fit favourites. */
+  function pickForMe(): Set<string> {
+    const next = new Set(picked);
+    for (const s of stops) {
+      if (activityPicks(s.city, picked) === 0) suggestPicks(s.city, s.days, prefs).forEach((id) => next.add(id));
+    }
+    setPicked(next);
+    if (emptyCities.length) {
+      setNotice(`We picked favourites for ${emptyCities.join(", ")}. Change them anytime in step 2.`);
+    }
+    return next;
+  }
+
   function reset() {
     setStops(DEFAULT_STOPS);
     setPicked(new Set());
@@ -124,14 +153,19 @@ export function TripBuilder() {
     setActive("Munich");
     setPlan(null);
     setWarning(undefined);
+    setNotice("");
+    setShareUrl("");
     history.replaceState(null, "", window.location.pathname);
   }
 
   async function buildPlan() {
+    // Never build a plan of empty days: fill cities that have no picks first.
+    const chosen = emptyCities.length ? pickForMe() : picked;
     setLoading(true);
     setWarning(undefined);
+    requestAnimationFrame(() => document.getElementById("plan-area")?.scrollIntoView({ behavior: "smooth" }));
     try {
-      const body: PlanRequest = { stops, picked: [...picked], prefs, startDate: startDate || undefined };
+      const body: PlanRequest = { stops, picked: [...chosen], prefs, startDate: startDate || undefined };
       const res = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -141,7 +175,6 @@ export function TripBuilder() {
       if (!res.ok || !data.plan) throw new Error(data.error ?? "Something went wrong.");
       setPlan(data.plan);
       setWarning(data.warning);
-      requestAnimationFrame(() => document.getElementById("my-plan")?.scrollIntoView({ behavior: "smooth" }));
     } catch (e) {
       setWarning(e instanceof Error ? e.message : "Couldn't reach the server.");
     } finally {
@@ -154,9 +187,12 @@ export function TripBuilder() {
     const url = `${window.location.origin}${window.location.pathname}#trip=${encodeShare(data)}`;
     try {
       await navigator.clipboard.writeText(url);
+      setShareUrl("");
       setShareStatus("Link copied. Send it to your family.");
     } catch {
-      window.prompt("Copy this link:", url);
+      // No clipboard access: show the link in a box to copy by hand.
+      setShareUrl(url);
+      setShareStatus("Copy the link below and send it to your family.");
     }
     setTimeout(() => setShareStatus(""), 4000);
   }
@@ -164,13 +200,19 @@ export function TripBuilder() {
   const activeCity = stopFor(active) ? byCity(active) : undefined;
   const pickedIn = (c: CityOptions) =>
     CATEGORIES.reduce((n, { key }) => n + c[key].filter((p) => picked.has(p.id)).length, 0);
-  const visible = (p: Pick) =>
-    (!prefs.kid || p.kid) && (!prefs.easyWalking || !p.climb) && (!prefs.rainy || p.indoor);
+  const visible = (p: Pick) => fitsPrefs(p, prefs);
 
   return (
     <div className="mt-6">
+      <StepNav
+        steps={[
+          { href: "#step-cities", label: "1 Cities", done: stops.length > 0 },
+          { href: "#step-picks", label: "2 Picks", done: picked.size > 0 },
+          { href: "#plan-area", label: "3 Plan", done: !!plan },
+        ]}
+      />
       {/* Step 1: cities, days and dates */}
-      <section className="rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
+      <section id="step-cities" className="scroll-mt-20 rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
         <h3 className="font-semibold">
           1. Pick your cities, days and dates{" "}
           <span className="font-normal text-white/60">({totalDays} days total)</span>
@@ -243,7 +285,7 @@ export function TripBuilder() {
       </section>
 
       {/* Step 2: picks per city */}
-      <section className="mt-6">
+      <section id="step-picks" className="mt-6 scroll-mt-20">
         <h3 className="font-semibold">2. Pick what you&apos;d like to do in each city</h3>
         {stops.length === 0 ? (
           <p className="mt-2 text-sm text-white/60">Pick at least one city above.</p>
@@ -272,11 +314,32 @@ export function TripBuilder() {
             const items = activeCity[key].filter((p) => key === "hotels" || visible(p) || picked.has(p.id));
             const hidden = activeCity[key].length - items.length;
             return (
-              <div key={key} className="mt-6">
-                <h4 className="text-lg font-semibold text-amber-200">
-                  {icon} {label}
-                  {key === "hotels" && <span className="ml-2 text-sm font-normal text-white/60">(the first one you pick is used; check star ratings when booking)</span>}
-                </h4>
+              <details
+                key={key}
+                open={openCats.has(key)}
+                onToggle={(e) => {
+                  const isOpen = e.currentTarget.open;
+                  setOpenCats((prev) => {
+                    if (prev.has(key) === isOpen) return prev;
+                    const next = new Set(prev);
+                    if (isOpen) next.add(key);
+                    else next.delete(key);
+                    return next;
+                  });
+                }}
+                className="group mt-4 rounded-xl border border-white/10 bg-slate-950/20 px-4 py-3"
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-2 text-lg font-semibold text-amber-200">
+                  <span aria-hidden="true" className="inline-block text-sm transition group-open:rotate-90">▸</span>
+                  <span>{icon} {label}</span>
+                  <span className="ml-auto text-sm font-normal text-white/60">
+                    {activeCity[key].filter((p) => picked.has(p.id)).length > 0
+                      ? `${activeCity[key].filter((p) => picked.has(p.id)).length} picked · `
+                      : ""}
+                    {activeCity[key].length} options
+                  </span>
+                </summary>
+                {key === "hotels" && <p className="mt-2 text-sm text-white/60">The first one you pick is used. Check star ratings when booking.</p>}
                 {items.length === 0 ? (
                   <p className="mt-2 text-sm text-white/50">Nothing here matches your family-fit filters.</p>
                 ) : (
@@ -304,21 +367,30 @@ export function TripBuilder() {
                   </ul>
                 )}
                 {hidden > 0 && <p className="mt-2 text-xs text-white/50">{hidden} more hidden by your filters.</p>}
-              </div>
+              </details>
             );
           })}
       </section>
 
       {/* Step 3: build */}
       <div className="sticky bottom-4 z-10 mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-slate-950/85 p-4 backdrop-blur print:hidden">
-        <span className="text-sm text-white/80">
+        <span className="mr-auto text-sm text-white/80">
           {stops.length} {stops.length === 1 ? "city" : "cities"} · {totalDays} days · {picked.size} picks
         </span>
+        {emptyCities.length > 0 && stops.length > 0 && (
+          <button
+            type="button"
+            onClick={pickForMe}
+            className="rounded-full border border-amber-300/60 px-4 py-2.5 text-sm text-amber-200 hover:bg-amber-300/10"
+          >
+            ✨ Pick for me
+          </button>
+        )}
         <button
           type="button"
           onClick={buildPlan}
           disabled={stops.length === 0 || loading}
-          className="ml-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-200 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-200 disabled:cursor-wait disabled:opacity-60"
         >
           {loading ? "Gemini is planning your days…" : "3. Build my plan ✨"}
         </button>
@@ -327,10 +399,19 @@ export function TripBuilder() {
         </button>
       </div>
 
-      {!plan && warning && (
-        <p className="mt-4 rounded-xl border border-rose-300/30 bg-rose-950/50 p-3 text-sm text-rose-100">{warning}</p>
-      )}
-      {plan && <TripPlanView plan={plan} warning={warning} onShare={share} shareStatus={shareStatus} />}
+      <p role="status" aria-live="polite" className={notice ? "mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100" : "sr-only"}>
+        {notice}
+      </p>
+      <div id="plan-area" className="scroll-mt-20">
+        {!plan && !loading && warning && (
+          <p role="alert" className="mt-4 rounded-xl border border-rose-300/30 bg-rose-950/50 p-3 text-sm text-rose-100">{warning}</p>
+        )}
+        {loading ? (
+          <PlanSkeleton cities={stops.length} days={totalDays} />
+        ) : (
+          plan && <TripPlanView plan={plan} warning={warning} onShare={share} shareStatus={shareStatus} shareUrl={shareUrl} />
+        )}
+      </div>
     </div>
   );
 }

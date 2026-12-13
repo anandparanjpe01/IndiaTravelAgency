@@ -70,12 +70,23 @@ export function TripChat({ plan }: { plan: TripPlan }) {
   );
   const { messages, sendMessage, status, stop, error, regenerate } = useChat({ transport });
   const [input, setInput] = useState("");
+  // Phones and tablets: the chat opens as a bottom sheet. Wide screens: always-on side panel.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, status]);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheetOpen]);
 
   function ask(question: string) {
     const q = question.trim();
@@ -85,17 +96,46 @@ export function TripChat({ plan }: { plan: TripPlan }) {
   }
 
   return (
+    <>
+    {!sheetOpen && (
+      <button
+        type="button"
+        onClick={() => setSheetOpen(true)}
+        aria-label="Ask about your itinerary"
+        className="fixed right-4 bottom-28 z-30 rounded-full bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-black/40 hover:bg-amber-200 print:hidden lg:hidden"
+      >
+        💬 Ask
+      </button>
+    )}
+    {sheetOpen && (
+      <div aria-hidden="true" onClick={() => setSheetOpen(false)} className="fixed inset-0 z-30 bg-black/50 lg:hidden" />
+    )}
     <section
       id="trip-chat"
       aria-label="Chat about your itinerary"
-      className="mt-10 rounded-xl border border-white/15 bg-slate-950/50 p-5 backdrop-blur-sm print:hidden lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:z-20 lg:mt-0 lg:flex lg:w-80 lg:flex-col lg:bg-slate-950/90 xl:w-96"
+      className={`${
+        sheetOpen ? "fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] flex-col rounded-t-2xl bg-slate-950" : "hidden"
+      } border border-white/15 p-5 print:hidden lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:z-20 lg:flex lg:h-auto lg:w-80 lg:flex-col lg:rounded-xl lg:bg-slate-950/90 lg:backdrop-blur-sm xl:w-96`}
     >
-      <h3 className="text-lg font-semibold text-amber-200">💬 Ask about your itinerary</h3>
+      <div className="flex items-start gap-2">
+        <h3 className="text-lg font-semibold text-amber-200">💬 Ask about your itinerary</h3>
+        <button
+          type="button"
+          onClick={() => setSheetOpen(false)}
+          aria-label="Close chat"
+          className="ml-auto rounded-full border border-white/25 px-3 py-1 text-sm text-white/80 hover:bg-white/10 lg:hidden"
+        >
+          ✕
+        </button>
+      </div>
       <p className="mt-1 text-sm text-white/60">
         Ask anything about your plan: timing, food, getting around, what to swap.
       </p>
 
-      <div ref={listRef} className="mt-4 max-h-96 space-y-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1">
+      <div ref={listRef} aria-live="polite" aria-busy={busy}
+        aria-label="Chat messages"
+        tabIndex={0}
+        className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (
@@ -149,6 +189,8 @@ export function TripChat({ plan }: { plan: TripPlan }) {
         className="mt-4 flex gap-2"
       >
         <input
+          ref={inputRef}
+          aria-label="Your question"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={2000}
@@ -175,5 +217,6 @@ export function TripChat({ plan }: { plan: TripPlan }) {
       </form>
       <p className="mt-2 text-xs text-white/40">Answers come from Gemini and may be wrong. Check opening times and tickets on official sites.</p>
     </section>
+    </>
   );
 }

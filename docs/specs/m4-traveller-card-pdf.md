@@ -1,6 +1,6 @@
 # Spec: Traveller-card PDF with chat notes and day maps
 
-**Milestone:** M4 · **Status:** Draft (waiting for approval)
+**Milestone:** M4 · **Status:** Approved
 
 ## 1. Why
 As a traveller, I want the PDF of my plan to look like a set of cards I can show on my phone or on paper, with each day's route map and the useful answers from my chat, so that everything I need on the day is in one place.

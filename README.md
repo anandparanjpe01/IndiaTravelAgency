@@ -138,6 +138,7 @@ ai-app-starter/
 | `npm run build` | Builds the production version (what Vercel runs). Works without a key |
 | `npm run start` | Serves the production build locally (after `npm run build`) |
 | `npm run lint` | Checks the code for common mistakes |
+| `npm test` | Runs the unit checks and a browser smoke test (no API key needed) |
 
 ## Checking the Gemini connection
 

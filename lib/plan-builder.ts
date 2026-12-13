@@ -98,13 +98,19 @@ export function simplePlan(req: PlanRequest): TripPlan {
     // Train days take one sight, other days two.
     let di = 0;
     for (const s of sights) {
-      for (let tries = 0; tries < days.length; tries++) {
+      let placed = false;
+      for (let tries = 0; tries < days.length && !placed; tries++) {
         const d = days[(di + tries) % days.length];
         const cap = d.train ? 1 : 2;
         if (d.stops.length < cap) {
           d.stops.push(toStop(s, d.stops.length === 0 ? "Morning" : "Afternoon"));
-          break;
+          placed = true;
         }
+      }
+      // Every day is full: never drop a pick, add it to the lightest day.
+      if (!placed) {
+        const lightest = days.reduce((a, d) => (d.stops.length < a.stops.length ? d : a));
+        lightest.stops.push(toStop(s, "Afternoon"));
       }
       di = (di + 1) % days.length;
     }
@@ -124,4 +130,33 @@ export function simplePlan(req: PlanRequest): TripPlan {
     balanceWarnings: balanceWarnings(cities),
     tips: [],
   };
+}
+
+/** True when a pick suits the family-fit filters. */
+export function fitsPrefs(p: Pick, prefs: PlanRequest["prefs"]) {
+  return (!prefs.kid || p.kid) && (!prefs.easyWalking || !p.climb) && (!prefs.rainy || p.indoor);
+}
+
+/**
+ * Suggested picks for a city, from our own data: about two sights a day
+ * (taking turns between museums, squares and churches), one restaurant a day,
+ * a bar every other day, one concert venue and the first hotel. Honors the
+ * family-fit filters. No model call.
+ */
+export function suggestPicks(city: string, days: number, prefs: PlanRequest["prefs"]): string[] {
+  const c = cityData(city);
+  if (!c) return [];
+  const ok = (list: Pick[]) => list.filter((p) => fitsPrefs(p, prefs));
+  const sights: Pick[] = [];
+  const pools = SIGHTS.map((k) => ok(c[k]));
+  for (let i = 0; sights.length < days * 2 && pools.some((pool) => i < pool.length); i++) {
+    for (const pool of pools) if (pool[i] && sights.length < days * 2) sights.push(pool[i]);
+  }
+  return [
+    ...sights,
+    ...ok(c.restaurants).slice(0, days),
+    ...ok(c.bars).slice(0, Math.ceil(days / 2)),
+    ...ok(c.music).slice(0, 1),
+    ...c.hotels.slice(0, 1),
+  ].map((p) => p.id);
 }

@@ -42,6 +42,16 @@ body {
  * Printing the Germany trip plan: show only the "My plan" section,
  * in black on white, and hide everything else on the page.
  */
+/* Visible keyboard focus everywhere (mouse clicks don't show it). */
+:focus-visible {
+  outline: 2px solid #fcd34d;
+  outline-offset: 2px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 @media print {
   body *:not(:has(#my-plan)):not(#my-plan):not(#my-plan *) {
     display: none !important;

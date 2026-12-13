@@ -30,16 +30,10 @@ export default function GermanyTrip() {
           Germany Travel Builder
         </h1>
         <p className="mt-2 text-lg text-white/75">
-          Build your own trip, or use our Munich · Nuremberg · Düsseldorf sample
+          Pick your cities and favourite places. Gemini plans each day for your family.
         </p>
 
-        <div className={`${card} mt-8 space-y-2 text-sm text-white/85`}>
-          <p><strong>Who:</strong> {tripIntro.who}</p>
-          <p><strong>Hotels:</strong> {tripIntro.hotels}</p>
-          <p>{tripIntro.shape}</p>
-        </div>
-
-        <h2 className={h2}>Build your own plan</h2>
+        <h2 id="step-start" className="mt-10 text-2xl font-semibold tracking-tight text-amber-200">Build your own plan</h2>
         <p className="mt-2 text-sm text-white/70">
           Choose from the top 10 cities in Germany, set your days and
           dates, pick museums, squares, churches, opera, restaurants, bars and
@@ -48,11 +42,22 @@ export default function GermanyTrip() {
         </p>
         <TripBuilder />
 
-        <h2 className={h2}>Our sample plan</h2>
-        <p className="mt-2 text-sm text-white/70">A ready-made version, if you&apos;d rather not pick.</p>
+        <details id="sample-trip" className="group mt-16 rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
+          <summary className="cursor-pointer list-none text-xl font-semibold text-amber-200">
+            <span className="mr-2 inline-block transition group-open:rotate-90">▸</span>
+            See a sample trip
+            <span className="mt-1 block text-sm font-normal text-white/70">
+              A ready-made Munich · Nuremberg · Düsseldorf plan, if you&apos;d rather not pick.
+            </span>
+          </summary>
+          <div className={`${card} mt-8 space-y-2 text-sm text-white/85`}>
+          <p><strong>Who:</strong> {tripIntro.who}</p>
+          <p><strong>Hotels:</strong> {tripIntro.hotels}</p>
+          <p>{tripIntro.shape}</p>
+        </div>
 
         <h3 className="mt-8 text-lg font-semibold text-amber-200">The mix at a glance</h3>
-        <div className={`${card} mt-4 overflow-x-auto p-0`}>
+        <div tabIndex={0} role="region" aria-label="Scrollable table" className={`${card} mt-4 overflow-x-auto p-0`}>
           <table className="w-full text-sm">
             <thead>
               <tr><th className={th}>Day</th><th className={th}>City</th><th className={th}>Focus</th><th className={th}>Highlight</th></tr>
@@ -105,7 +110,7 @@ export default function GermanyTrip() {
           11-year-old, pick a shorter opera such as The Magic Flute or Hansel
           and Gretel, or a matinee.
         </p>
-        <div className={`${card} mt-4 overflow-x-auto p-0`}>
+        <div tabIndex={0} role="region" aria-label="Scrollable table" className={`${card} mt-4 overflow-x-auto p-0`}>
           <table className="w-full text-sm">
             <thead>
               <tr><th className={th}>City</th><th className={th}>Venue</th><th className={th}>What</th><th className={th}>Best fit</th></tr>
@@ -128,7 +133,7 @@ export default function GermanyTrip() {
           These come up again and again on the most-watched Germany travel
           shows, led by Rick Steves&apos; Europe. All of them are in the plan.
         </p>
-        <div className={`${card} mt-4 overflow-x-auto p-0`}>
+        <div tabIndex={0} role="region" aria-label="Scrollable table" className={`${card} mt-4 overflow-x-auto p-0`}>
           <table className="w-full text-sm">
             <thead>
               <tr><th className={th}>Experience</th><th className={th}>City</th><th className={th}>In the plan</th></tr>
@@ -151,6 +156,7 @@ export default function GermanyTrip() {
           <li>In late November or December, add the Christmas markets in Munich, Nuremberg and Düsseldorf.</li>
           <li>Book Deutsche Bahn ICE tickets early. A child aged 6 to 14 rides free with a ticketed parent when named on the booking.</li>
         </ul>
+        </details>
       </div>
     </main>
   );

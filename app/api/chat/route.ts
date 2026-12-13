@@ -6,6 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { GEMINI_MODEL } from "@/lib/model";
+import { rateLimit } from "@/lib/rate-limit";
 import { ChatRequest } from "@/lib/plan-schema";
 import { chatSystemPrompt } from "@/lib/prompts";
 
@@ -20,6 +21,8 @@ export const maxDuration = 60;
  * Server-only: the key never reaches the browser.
  */
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "chat", 20);
+  if (limited) return limited;
   const parsed = ChatRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "That question didn't come through right. Try again." }, { status: 400 });

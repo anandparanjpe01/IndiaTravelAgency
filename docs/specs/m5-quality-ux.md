@@ -1,6 +1,6 @@
 # Spec: Quality and UX pass
 
-**Milestone:** M5 · **Status:** Draft (waiting for approval)
+**Milestone:** M5 · **Status:** Done
 
 ## 1. Why
 As a family planning a Germany trip, I want the app to feel as smooth and trustworthy as the best travel apps, so that I get a great plan quickly on my phone or laptop without getting lost or stuck.
@@ -23,14 +23,14 @@ I tested phone (390 px) and laptop (1440 px) sizes, ran an axe accessibility sca
 | 9 | `/api/plan` and `/api/chat` are public and use your Gemini quota, with no rate limit. | Medium |
 
 ## 3. Done when
-- [ ] With no picks, **Build my plan** offers **Pick for me**, which fills each city with family-fit top picks, so no plan is all free days.
-- [ ] A sticky step bar (1 Cities · 2 Picks · 3 Plan) jumps to each step. Categories fold open and shut and show counts ("Museums · 2 picked"). The sample trip sits behind "See a sample trip".
-- [ ] On phones a floating **💬 Ask** button opens the chat as a bottom sheet over the plan.
-- [ ] While Gemini plans, the plan area shows placeholder day cards and a progress line.
-- [ ] axe reports no problems on phone or laptop. Status messages are announced, and every control has a visible focus ring.
-- [ ] The share link has an inline "copy" box instead of a pop-up.
-- [ ] `npm test` runs unit tests for the plan builder, dates, train times and schemas, plus a browser smoke test (build a plan, the chat error state, a print-only plan).
-- [ ] Each visitor is limited to a sensible number of plan and chat calls per minute, with a friendly "slow down" message.
+- [x] With no picks, **Build my plan** offers **Pick for me**, which fills each city with family-fit top picks, so no plan is all free days.
+- [x] A sticky step bar (1 Cities · 2 Picks · 3 Plan) jumps to each step. Categories fold open and shut and show counts ("Museums · 2 picked"). The sample trip sits behind "See a sample trip".
+- [x] On phones a floating **💬 Ask** button opens the chat as a bottom sheet over the plan.
+- [x] While Gemini plans, the plan area shows placeholder day cards and a progress line.
+- [x] axe reports no problems on phone or laptop. Status messages are announced, and every control has a visible focus ring.
+- [x] The share link has an inline "copy" box instead of a pop-up.
+- [x] `npm test` runs unit tests for the plan builder, dates, train times and schemas, plus a browser smoke test (build a plan, the chat error state, a print-only plan).
+- [x] Each visitor is limited to a sensible number of plan and chat calls per minute, with a friendly "slow down" message.
 
 ## 4. Not now
 - Editing the plan in place (dragging stops between days); that's a good next milestone.
@@ -49,17 +49,17 @@ I tested phone (390 px) and laptop (1440 px) sizes, ran an axe accessibility sca
 - **PDF (item 5):** built as written in `m4-traveller-card-pdf.md`, after this pass.
 
 ## 6. Tasks
-- [ ] Pick for me + empty-plan guard
-- [ ] Step bar, folding categories, sample trip behind a toggle
-- [ ] Mobile chat button + bottom sheet
-- [ ] Plan skeleton + progress line
-- [ ] Accessibility fixes, re-run axe at phone and laptop sizes
-- [ ] Inline share-link box
-- [ ] Rate limit on /api/plan and /api/chat
-- [ ] Unit tests + browser smoke test, `npm test`
-- [ ] Lint, keyless build, push, test the live site on phone and laptop sizes
+- [x] Pick for me + empty-plan guard
+- [x] Step bar, folding categories, sample trip behind a toggle
+- [x] Mobile chat button + bottom sheet
+- [x] Plan skeleton + progress line
+- [x] Accessibility fixes, re-run axe at phone and laptop sizes
+- [x] Inline share-link box
+- [x] Rate limit on /api/plan and /api/chat
+- [x] Unit tests + browser smoke test, `npm test`
+- [x] Lint, keyless build, push, test the live site on phone and laptop sizes
 
 ## 7. Check
-- [ ] Every line in "Done when" is true
-- [ ] `docs/critic-checklist.md` passes, including the feature checks
-- [ ] `npm run lint`, `npm test` and `npm run build` pass
+- [x] Every line in "Done when" is true
+- [x] `docs/critic-checklist.md` passes, including the feature checks
+- [x] `npm run lint`, `npm test` and `npm run build` pass

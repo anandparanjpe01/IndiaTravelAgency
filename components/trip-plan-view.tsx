@@ -37,11 +37,13 @@ export function TripPlanView({
   warning,
   onShare,
   shareStatus,
+  shareUrl = "",
 }: {
   plan: TripPlan;
   warning?: string;
   onShare: () => void;
   shareStatus: string;
+  shareUrl?: string;
 }) {
   const [nearHotelOnly, setNearHotelOnly] = useState(false);
   const [openMaps, setOpenMaps] = useState<Set<number>>(new Set());
@@ -96,8 +98,21 @@ export function TripPlanView({
           />
           Near my hotel only
         </label>
-        {shareStatus && <span className="self-center text-sm text-emerald-300">{shareStatus}</span>}
+        <span role="status" aria-live="polite" className="self-center text-sm text-emerald-300">
+          {shareStatus}
+        </span>
       </div>
+      {shareUrl && (
+        <label className="mt-3 block text-sm print:hidden">
+          <span className="sr-only">Share link</span>
+          <input
+            readOnly
+            value={shareUrl}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded-lg border border-white/25 bg-slate-950/60 px-3 py-2 text-white/90"
+          />
+        </label>
+      )}
 
       {warning && (
         <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-950/40 p-3 text-sm text-amber-100">

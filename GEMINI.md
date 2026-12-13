@@ -46,4 +46,6 @@ Every feature starts from a one-page spec in `docs/specs/` (copied from `docs/sp
 - `npm run dev`: local dev server at http://localhost:3000
 - `npm run build`: production build (must pass with no key)
 - `npm run lint`: ESLint
+- `npm test`: unit checks (`tests/unit`) and a browser smoke test (`tests/e2e`), no API key needed
+- `npm run test:unit`: only the fast unit checks
 - `GET /api/health`: checks the Gemini key with one tiny call

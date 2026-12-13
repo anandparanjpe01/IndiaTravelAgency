@@ -10,6 +10,17 @@ type ChangelogEntry = {
 // Newest first. Add an entry here each time you finish a milestone.
 const changelog: ChangelogEntry[] = [
   {
+    milestone: "M5",
+    title: "Quality and UX pass",
+    changes: [
+      "Pick for me: no more plans full of empty days",
+      "Step bar, folding categories and a tidier page; sample trip behind a toggle",
+      "Chat docks on the right on laptops and opens as a sheet on phones",
+      "Loading placeholders, accessible focus and announcements, gentle rate limits",
+      "Automated tests: npm test (unit checks plus a browser smoke test)",
+    ],
+  },
+  {
     milestone: "M3",
     title: "Streaming chat about your itinerary",
     changes: [

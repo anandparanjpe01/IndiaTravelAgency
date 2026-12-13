@@ -36,10 +36,12 @@ Re-test the features your change touches. Before a big push, run through all of 
 - [ ] Family-fit toggles (kid-friendly, easy walking, rainy day) filter the pick lists, and the 👧 ☔ 🪜 badges are right
 - [ ] Each city tab lists all 7 categories: museums, town squares, churches, opera and concerts, restaurants, bars and breweries, 5★ hotels
 - [ ] Opera and concert venues link to their official calendars
+- [ ] With no picks, **Build my plan** (or **✨ Pick for me**) fills each city with family-fit favourites; no plan is all free days
+- [ ] The step bar (1 Cities · 2 Picks · 3 Plan) jumps to each step, and categories fold open and shut with counts
 - [ ] My choices survive a page reload (saved in this browser), and **Start over** clears them
 
 ### Day-by-day plan (`POST /api/plan`)
-- [ ] **Build my plan** returns a Gemini plan in under about 15 seconds, with a loading message while it works
+- [ ] **Build my plan** returns a Gemini plan in under about 15 seconds, with placeholder cards while it works
 - [ ] Every picked place appears in the plan, in the right city, with no duplicates
 - [ ] Stops are in time order (morning → evening), and train days are lighter
 - [ ] Each stop shows its time, why, neighborhood, walk minutes, address and hours, and is marked when it's near the hotel
@@ -57,7 +59,7 @@ Re-test the features your change touches. Before a big push, run through all of 
 - [ ] No day or stop is split across pages
 
 ### Follow-up chat (`POST /api/chat`)
-- [ ] On a laptop-width screen the chat sits in a panel on the right, and I can scroll the plan while it stays put; on a phone it sits below the plan
+- [ ] On a laptop-width screen the chat sits in a panel on the right, and I can scroll the plan while it stays put; on a phone the **💬 Ask** button opens it as a sheet, and Esc or ✕ closes it
 - [ ] Suggestion chips send a question with one tap
 - [ ] Answers stream in word by word, in plain text, and name days and stops from my plan
 - [ ] A follow-up question remembers the earlier ones
@@ -72,6 +74,8 @@ Re-test the features your change touches. Before a big push, run through all of 
 
 - [ ] The model ID comes from `lib/model.ts`
 - [ ] `npm run lint` passes
+- [ ] `npm test` passes (unit checks and the browser smoke test)
+- [ ] Rapid repeat calls to `/api/plan` or `/api/chat` get a friendly "slow down" message (429)
 - [ ] `npm run build` passes with **no** API key set
 - [ ] New code is small, named clearly, and server-first
 
