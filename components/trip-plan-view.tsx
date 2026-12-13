@@ -24,6 +24,22 @@ function mapEmbed(points: string[]) {
   return `https://maps.google.com/maps?saddr=${first}&daddr=${rest.join("+to:")}&dirflg=w&output=embed`;
 }
 
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮";
+
+/** Waits for the printable maps to load (or a few seconds), then opens the print dialog. */
+async function printWithMaps() {
+  const frames = [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-print-map]")];
+  await Promise.race([
+    Promise.all(
+      frames.map(
+        (f) => new Promise<void>((resolve) => (f.dataset.loaded ? resolve() : f.addEventListener("load", () => resolve(), { once: true }))),
+      ),
+    ),
+    new Promise((r) => setTimeout(r, 6000)),
+  ]);
+  window.print();
+}
+
 function mapLink(points: string[]) {
   if (points.length === 1) return `https://www.google.com/maps/search/?api=1&query=${points[0]}`;
   const origin = points[0];
@@ -38,18 +54,34 @@ export function TripPlanView({
   onShare,
   shareStatus,
   shareUrl = "",
+  chatNotes = [],
+  onChatNotes,
 }: {
   plan: TripPlan;
   warning?: string;
   onShare: () => void;
   shareStatus: string;
   shareUrl?: string;
+  chatNotes?: string[];
+  onChatNotes?: (notes: string[]) => void;
 }) {
   const [nearHotelOnly, setNearHotelOnly] = useState(false);
   const [openMaps, setOpenMaps] = useState<Set<number>>(new Set());
+  // Printable maps load only once someone asks to print, so the page stays fast.
+  const [printMaps, setPrintMaps] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const totalDays = plan.cities.reduce((n, c) => n + c.days.length, 0);
   const first = plan.cities[0]?.days[0]?.date;
   const last = plan.cities.at(-1)?.days.at(-1)?.date;
+
+  async function print() {
+    setPrintMaps(true);
+    setPreparing(true);
+    // Let React render the map frames before waiting on them.
+    await new Promise((r) => setTimeout(r, 50));
+    await printWithMaps();
+    setPreparing(false);
+  }
 
   function toggleMap(day: number) {
     setOpenMaps((prev) => {
@@ -74,6 +106,33 @@ export function TripPlanView({
           : "Simple plan (Gemini wasn't used)."}
       </p>
 
+      {/* Cover card: only in the PDF */}
+      <div className="print-card mt-4 hidden rounded-xl p-4 print:block">
+        <p className="print-card-head -mx-4 -mt-4 rounded-t-xl px-4 py-2 text-base font-semibold">🇩🇪 Our Germany trip</p>
+        <p className="mt-3 text-sm"><strong>Travellers:</strong> 2 adults and an 11-year-old</p>
+        {first && last && (
+          <p className="text-sm"><strong>Dates:</strong> {formatDate(first)} – {formatDate(last)} ({totalDays} days)</p>
+        )}
+        <table className="mt-2 w-full text-sm">
+          <thead>
+            <tr className="text-left"><th className="py-1 pr-3">City</th><th className="py-1 pr-3">Nights</th><th className="py-1 pr-3">Hotel</th><th className="py-1">Getting there</th></tr>
+          </thead>
+          <tbody>
+            {plan.cities.map((c) => {
+              const train = c.days[0]?.train;
+              return (
+                <tr key={c.city} className="border-t align-top">
+                  <td className="py-1 pr-3 font-medium">{c.city}</td>
+                  <td className="py-1 pr-3">{c.days.length}</td>
+                  <td className="py-1 pr-3">{c.hotel?.name ?? "Not picked yet"}</td>
+                  <td className="py-1">{train ? `Train from ${train.from}${train.minutes ? `, ~${formatMinutes(train.minutes)}` : ""}` : "Start here"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
       <div className="mt-4 flex flex-wrap gap-2 print:hidden">
         <button
           type="button"
@@ -84,10 +143,11 @@ export function TripPlanView({
         </button>
         <button
           type="button"
-          onClick={() => window.print()}
-          className="rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10"
+          onClick={print}
+          disabled={preparing}
+          className="rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
         >
-          🖨️ Print or save as PDF
+          {preparing ? "Loading maps for the PDF…" : "🖨️ Print or save as PDF"}
         </button>
         <label className="flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm">
           <input
@@ -115,20 +175,20 @@ export function TripPlanView({
       )}
 
       {warning && (
-        <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-950/40 p-3 text-sm text-amber-100">
+        <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-950/40 p-3 text-sm text-amber-100 print:hidden">
           {warning} Showing a simple plan instead.
         </p>
       )}
       {plan.balanceWarnings.map((w) => (
-        <p key={w} className="mt-3 rounded-xl border border-amber-300/30 bg-amber-950/40 p-3 text-sm text-amber-100">
+        <p key={w} className="mt-3 rounded-xl border border-amber-300/30 bg-amber-950/40 p-3 text-sm text-amber-100 print:hidden">
           ⚖️ {w}
         </p>
       ))}
 
       {plan.cities.map((c) => (
         <div key={c.city} className="mt-8">
-          <h3 className="text-xl font-semibold">{c.city}</h3>
-          <p className="mt-1 text-sm text-white/70">🏨 {c.hotel ? c.hotel.name : "No hotel picked yet"}</p>
+          <h3 className="text-xl font-semibold print:hidden">{c.city}</h3>
+          <p className="mt-1 text-sm text-white/70 print:hidden">🏨 {c.hotel ? c.hotel.name : "No hotel picked yet"}</p>
           <ol className="mt-3 space-y-4">
             {c.days.map((d) => {
               const stops = nearHotelOnly ? d.stops.filter((s) => s.nearHotel) : d.stops;
@@ -137,14 +197,16 @@ export function TripPlanView({
                 ...d.stops.map((s) => q(s.name, c.city)),
               ];
               return (
-                <li key={d.dayNumber} className="rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm">
-                  <p className="flex flex-wrap items-baseline gap-2">
+                <li key={d.dayNumber} className="print-card rounded-xl border border-white/15 bg-slate-950/40 p-5 backdrop-blur-sm print:p-4">
+                  <p className="print-card-head flex flex-wrap items-baseline gap-2 print:-mx-4 print:-mt-4 print:rounded-t-xl print:px-4 print:py-2">
                     <span className="rounded-md bg-amber-300/15 px-2 py-0.5 font-mono text-xs font-semibold text-amber-200">
                       Day {d.dayNumber}
                     </span>
                     {d.date && <span className="text-sm text-white/70">{formatDate(d.date)}</span>}
-                    {d.title && <span className="font-medium">{d.title}</span>}
+                    <span className="hidden font-semibold print:inline">{c.city}</span>
+                    {d.title && d.title !== c.city && <span className="font-medium">{d.title}</span>}
                   </p>
+                  <p className="mt-2 hidden text-sm print:block">🏨 {c.hotel ? c.hotel.name : "Hotel not picked yet"}</p>
                   {d.train && (
                     <p className="mt-2 text-sm text-sky-200">
                       🚆 Train from {d.train.from}
@@ -159,7 +221,7 @@ export function TripPlanView({
                       {nearHotelOnly && d.stops.length ? "Nothing near the hotel this day." : "Free day: nothing planned yet."}
                     </p>
                   ) : (
-                    <ul className="mt-3 space-y-3">
+                    <ul className="mt-3 space-y-3 print:mt-2 print:space-y-1.5">
                       {stops.map((s) => (
                         <li key={s.id} className="text-sm">
                           <p className="font-medium text-white">
@@ -167,7 +229,7 @@ export function TripPlanView({
                             {ICONS[s.category] ?? "📍"} {s.name}
                             {s.nearHotel && <span className="ml-2 rounded bg-emerald-400/15 px-1.5 text-xs text-emerald-200">near hotel</span>}
                           </p>
-                          <p className="mt-0.5 text-white/75">{s.why}</p>
+                          <p className="mt-0.5 text-white/75 print:hidden">{s.why}</p>
                           <p className="mt-0.5 text-xs text-white/55">
                             {[
                               s.neighborhood,
@@ -191,6 +253,31 @@ export function TripPlanView({
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {d.stops.length > 0 && (
+                    <div className="mt-3 hidden print:block">
+                      <p className="text-xs">
+                        <strong>Route: </strong>
+                        {c.hotel && <span>🏨 Hotel → </span>}
+                        {d.stops.map((s, i) => (
+                          <span key={s.id}>
+                            {i > 0 && <span> → {s.walkMinutesFromPrevious != null ? `${s.walkMinutesFromPrevious} min → ` : ""}</span>}
+                            {CIRCLED[i] ?? `${i + 1}.`} {s.name}
+                          </span>
+                        ))}
+                        {" · "}
+                        <a href={mapLink(points)}>Open in Google Maps</a>
+                      </p>
+                      {printMaps && (
+                        <iframe
+                          data-print-map
+                          onLoad={(e) => (e.currentTarget.dataset.loaded = "1")}
+                          title={`Printable map for day ${d.dayNumber}`}
+                          src={mapEmbed(points)}
+                          className="mt-2 h-[4.8cm] w-full rounded-lg border"
+                        />
+                      )}
+                    </div>
                   )}
                   {points.length > 0 && (
                     <div className="mt-4 print:hidden">
@@ -219,6 +306,30 @@ export function TripPlanView({
         </div>
       ))}
 
+      {chatNotes.length > 0 && (
+        <div className="print-card mt-8 rounded-xl border border-amber-300/30 bg-amber-300/5 p-5 print:p-4">
+          <h3 className="print-card-head text-lg font-semibold text-amber-200 print:-mx-4 print:-mt-4 print:rounded-t-xl print:px-4 print:py-2 print:text-base">
+            📝 Notes from our chat
+          </h3>
+          <ul className="mt-3 space-y-2 text-sm text-white/85">
+            {chatNotes.map((n, i) => (
+              <li key={`${i}-${n}`} className="flex items-start gap-2">
+                <span aria-hidden="true">•</span>
+                <span className="flex-1">{n}</span>
+                <button
+                  type="button"
+                  onClick={() => onChatNotes?.(chatNotes.filter((_, j) => j !== i))}
+                  aria-label={`Remove note: ${n}`}
+                  className="rounded-full px-2 text-white/50 hover:bg-white/10 hover:text-white print:hidden"
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {plan.tips.length > 0 && (
         <div className="mt-8">
           <h3 className="text-lg font-semibold text-amber-200">Tips</h3>
@@ -230,7 +341,7 @@ export function TripPlanView({
         </div>
       )}
 
-      <TripChat key={JSON.stringify(plan).length} plan={plan} />
+      <TripChat key={JSON.stringify(plan).length} plan={plan} onNotes={onChatNotes} />
     </section>
   );
 }

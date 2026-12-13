@@ -57,6 +57,9 @@ Re-test the features your change touches. Before a big push, run through all of 
 - [ ] **Copy share link** gives a link that rebuilds the same trip in a fresh browser
 - [ ] **Print or save as PDF** prints only the plan (no buttons, chat, header or pick lists), black on white
 - [ ] No day or stop is split across pages
+- [ ] The PDF starts with a cover card (travellers, dates, cities, nights, hotels, trains), then one card per day
+- [ ] Each day card shows the route strip (① → ② …), an "Open in Google Maps" link and the day's map
+- [ ] After chatting, **📝 Add chat notes to PDF** adds a "Notes from our chat" card; ✕ removes a note
 
 ### Follow-up chat (`POST /api/chat`)
 - [ ] On a laptop-width screen the chat sits in a panel on the right, and I can scroll the plan while it stays put; on a phone the **💬 Ask** button opens it as a sheet, and Esc or ✕ closes it

@@ -1,17 +1,17 @@
 # Spec: Traveller-card PDF with chat notes and day maps
 
-**Milestone:** M4 · **Status:** Approved
+**Milestone:** M4 · **Status:** Done
 
 ## 1. Why
 As a traveller, I want the PDF of my plan to look like a set of cards I can show on my phone or on paper, with each day's route map and the useful answers from my chat, so that everything I need on the day is in one place.
 
 ## 2. Done when
 <!-- Drafted from your messages; edit these lines if they're not what you mean. -->
-- [ ] When I press **Print or save as PDF**, I get a trip cover card, then one card per day: date, city, hotel, and each stop with time, address and hours.
-- [ ] Each day card shows a map of that day's route, from the first stop to the last.
-- [ ] After chatting, I can press **Add chat notes to PDF**. A short "Notes from our chat" card then appears in the plan and the PDF.
-- [ ] A card never splits across two pages.
-- [ ] If the chat summary fails, I see a friendly message, and the PDF still prints without it.
+- [x] When I press **Print or save as PDF**, I get a trip cover card, then one card per day: date, city, hotel, and each stop with time, address and hours.
+- [x] Each day card shows a map of that day's route, from the first stop to the last.
+- [x] After chatting, I can press **Add chat notes to PDF**. A short "Notes from our chat" card then appears in the plan and the PDF.
+- [x] A card never splits across two pages.
+- [x] If the chat summary fails, I see a friendly message, and the PDF still prints without it.
 
 ## 3. Not now
 - A server-made PDF file (we keep the browser's "Save as PDF").
@@ -39,14 +39,14 @@ As a traveller, I want the PDF of my plan to look like a set of cards I can show
 - **No new dependencies.** The model comes from `GEMINI_MODEL`, the key stays server-side, and the build passes with no key.
 
 ## 5. Tasks
-- [ ] Plain-text answers in the chat prompt.
-- [ ] Day cards and cover card: print CSS and markup.
-- [ ] Day map and route strip printed in each card.
-- [ ] Lift chat messages up; add `/api/chat-notes` with a Zod schema and a prompt in `lib/prompts.ts`.
-- [ ] "Add chat notes to PDF" button, the notes card, and localStorage.
-- [ ] Render the PDF locally with Playwright and check the cards, maps and notes; then lint, a keyless build, push, and check the live site.
+- [x] Plain-text answers in the chat prompt.
+- [x] Day cards and cover card: print CSS and markup.
+- [x] Day map and route strip printed in each card.
+- [x] Lift chat messages up; add `/api/chat-notes` with a Zod schema and a prompt in `lib/prompts.ts`.
+- [x] "Add chat notes to PDF" button, the notes card, and localStorage.
+- [x] Render the PDF locally with Playwright and check the cards, maps and notes; then lint, a keyless build, push, and check the live site.
 
 ## 6. Check
-- [ ] Every line in "Done when" is true
-- [ ] `docs/critic-checklist.md` passes
-- [ ] `npm run lint` and `npm run build` pass
+- [x] Every line in "Done when" is true
+- [x] `docs/critic-checklist.md` passes
+- [x] `npm run lint` and `npm run build` pass

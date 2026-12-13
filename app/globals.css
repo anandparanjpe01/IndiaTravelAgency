@@ -80,4 +80,22 @@ html {
   #my-plan li {
     break-inside: avoid;
   }
+  /* Traveller cards: bordered, never split, with a grey header strip. */
+  #my-plan .print-card {
+    border: 1.5px solid #222 !important;
+    border-radius: 12px;
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+  #my-plan .print-card-head {
+    background: #ececec !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #my-plan ol {
+    list-style: none;
+  }
+  @page {
+    margin: 12mm;
+  }
 }

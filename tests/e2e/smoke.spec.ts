@@ -67,3 +67,33 @@ test.describe("on a phone", () => {
     expect(overflow).toBe(false);
   });
 });
+
+test("PDF has a cover card, day cards with routes, and chat notes", async ({ page }) => {
+  await page.goto("/germany");
+  await page.locator("input[type=date]").fill("2026-12-14");
+  await page.getByRole("button", { name: /Build my plan/ }).click();
+  await expect(page.locator("#my-plan")).toBeVisible();
+  await page.evaluate(() => {
+    const key = "germany-trip-builder-v3";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.chatNotes = ["Book opera tickets early.", "Bring rain jackets for Day 5."];
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.reload();
+  const plan = page.locator("#my-plan");
+  await expect(plan.getByText("Notes from our chat")).toBeVisible();
+  await plan.getByRole("button", { name: /Remove note: Bring rain jackets/ }).click();
+  await expect(plan.getByText("Bring rain jackets for Day 5.")).toHaveCount(0);
+
+  // The print button loads one map per day before opening the dialog.
+  await page.evaluate(() => (window.print = () => ((window as unknown as { printed: boolean }).printed = true)));
+  await page.getByRole("button", { name: /Print or save as PDF/ }).click();
+  await page.waitForFunction(() => (window as unknown as { printed?: boolean }).printed === true, null, { timeout: 15_000 });
+  await expect(page.locator("iframe[data-print-map]")).toHaveCount(10);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(plan.getByText("Our Germany trip")).toBeVisible();
+  await expect(plan.getByText(/Mon, Dec 14 – Wed, Dec 23/).first()).toBeVisible();
+  await expect(plan.getByText("Route:").first()).toBeVisible();
+  await expect(plan.getByText("Book opera tickets early.")).toBeVisible();
+});

@@ -10,6 +10,15 @@ type ChangelogEntry = {
 // Newest first. Add an entry here each time you finish a milestone.
 const changelog: ChangelogEntry[] = [
   {
+    milestone: "M4",
+    title: "Traveller-card PDF",
+    changes: [
+      "PDF opens with a trip cover card, then one bordered card per day",
+      "Each day card prints its route strip and a walking-route map",
+      "Add chat notes to PDF: Gemini turns your chat into short notes",
+    ],
+  },
+  {
     milestone: "M5",
     title: "Quality and UX pass",
     changes: [

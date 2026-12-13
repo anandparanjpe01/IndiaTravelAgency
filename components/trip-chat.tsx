@@ -57,7 +57,7 @@ function friendlyError(error: Error) {
   return error.message || "Couldn't reach the server.";
 }
 
-export function TripChat({ plan }: { plan: TripPlan }) {
+export function TripChat({ plan, onNotes }: { plan: TripPlan; onNotes?: (notes: string[]) => void }) {
   const [transport] = useState(
     () =>
       new DefaultChatTransport({
@@ -75,6 +75,28 @@ export function TripChat({ plan }: { plan: TripPlan }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  const [notesState, setNotesState] = useState<"idle" | "working" | "done">("idle");
+  const [notesError, setNotesError] = useState("");
+  const hasAnswer = messages.some((m) => m.role === "assistant" && textOf(m));
+
+  async function addNotes() {
+    setNotesState("working");
+    setNotesError("");
+    try {
+      const res = await fetch("/api/chat-notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: compactPlan(plan), messages: messages.slice(-20) }),
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.notes)) throw new Error(data.error ?? "Couldn't make notes from the chat.");
+      onNotes?.(data.notes);
+      setNotesState("done");
+    } catch (e) {
+      setNotesError(e instanceof Error ? e.message : "Couldn't reach the server.");
+      setNotesState("idle");
+    }
+  }
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -215,6 +237,21 @@ export function TripChat({ plan }: { plan: TripPlan }) {
           </button>
         )}
       </form>
+      {onNotes && hasAnswer && !busy && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={addNotes}
+            disabled={notesState === "working"}
+            className="rounded-full border border-amber-300/60 px-4 py-1.5 text-amber-200 hover:bg-amber-300/10 disabled:opacity-60"
+          >
+            {notesState === "working" ? "Writing notes…" : notesState === "done" ? "📝 Update chat notes" : "📝 Add chat notes to PDF"}
+          </button>
+          <span role="status" aria-live="polite" className={`text-xs ${notesState === "done" ? "text-white/60" : "text-rose-200"}`}>
+            {notesState === "done" ? "Added to your plan and PDF." : notesError}
+          </span>
+        </div>
+      )}
       <p className="mt-2 text-xs text-white/40">Answers come from Gemini and may be wrong. Check opening times and tickets on official sites.</p>
     </section>
     </>

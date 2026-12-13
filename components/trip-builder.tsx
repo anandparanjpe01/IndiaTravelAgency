@@ -19,6 +19,7 @@ type Saved = {
   startDate?: string;
   prefs: Prefs;
   plan?: TripPlan;
+  chatNotes?: string[];
 };
 
 const DEFAULT_STOPS: Stop[] = [
@@ -64,6 +65,7 @@ export function TripBuilder() {
   const [shareStatus, setShareStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const [notice, setNotice] = useState("");
+  const [chatNotes, setChatNotes] = useState<string[]>([]);
   const [openCats, setOpenCats] = useState<Set<Category>>(new Set(["museums"]));
   const [loaded, setLoaded] = useState(false);
 
@@ -85,6 +87,7 @@ export function TripBuilder() {
       setPrefs({ ...DEFAULT_PREFS, ...saved.prefs });
       if (valid[0]) setActive(valid[0].city);
       if (saved.plan) setPlan(saved.plan);
+      if (Array.isArray(saved.chatNotes)) setChatNotes(saved.chatNotes.filter((n) => typeof n === "string").slice(0, 8));
       /* eslint-enable react-hooks/set-state-in-effect */
     }
     setLoaded(true);
@@ -92,9 +95,9 @@ export function TripBuilder() {
 
   useEffect(() => {
     if (!loaded) return;
-    const data: Saved = { stops, picked: [...picked], startDate: startDate || undefined, prefs, plan: plan ?? undefined };
+    const data: Saved = { stops, picked: [...picked], startDate: startDate || undefined, prefs, plan: plan ?? undefined, chatNotes };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [stops, picked, startDate, prefs, plan, loaded]);
+  }, [stops, picked, startDate, prefs, plan, chatNotes, loaded]);
 
   const stopFor = (name: string) => stops.find((s) => s.city === name);
   const totalDays = stops.reduce((n, s) => n + s.days, 0);
@@ -155,6 +158,7 @@ export function TripBuilder() {
     setWarning(undefined);
     setNotice("");
     setShareUrl("");
+    setChatNotes([]);
     history.replaceState(null, "", window.location.pathname);
   }
 
@@ -175,6 +179,7 @@ export function TripBuilder() {
       if (!res.ok || !data.plan) throw new Error(data.error ?? "Something went wrong.");
       setPlan(data.plan);
       setWarning(data.warning);
+      setChatNotes([]); // a new plan starts a new chat
     } catch (e) {
       setWarning(e instanceof Error ? e.message : "Couldn't reach the server.");
     } finally {
@@ -409,7 +414,7 @@ export function TripBuilder() {
         {loading ? (
           <PlanSkeleton cities={stops.length} days={totalDays} />
         ) : (
-          plan && <TripPlanView plan={plan} warning={warning} onShare={share} shareStatus={shareStatus} shareUrl={shareUrl} />
+          plan && <TripPlanView plan={plan} warning={warning} onShare={share} shareStatus={shareStatus} shareUrl={shareUrl} chatNotes={chatNotes} onChatNotes={setChatNotes} />
         )}
       </div>
     </div>

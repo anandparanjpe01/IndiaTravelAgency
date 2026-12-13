@@ -134,3 +134,8 @@ export const ChatRequest = z.object({
     .min(1)
     .max(20),
 });
+
+/** What Gemini returns when it summarizes the chat for the PDF. */
+export const ChatNotes = z.object({
+  notes: z.array(z.string().max(200)).min(1).max(8),
+});
